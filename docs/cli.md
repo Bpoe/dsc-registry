@@ -207,7 +207,7 @@ transaction; a failure produces a nonzero exit code.
 
 ```sh
 fleetcfg export configuration docker --machine apphost01 > docker-fleet-config.yaml
-fleetcfg export configuration docker --machine apphost01 -o json > docker-registry.json
+fleetcfg export configuration docker --machine apphost01 -o json > docker-fleet-config.json
 fleetcfg apply -f docker-fleet-config.yaml
 fleetcfg export configuration docker --machine apphost01 \
   --file docker.dsc.yaml --parameters-file docker.parameters.yaml

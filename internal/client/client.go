@@ -33,7 +33,7 @@ type Error struct {
 }
 
 func (e *Error) Error() string {
-	return fmt.Sprintf("registry request failed (HTTP %d)", e.Status)
+	return fmt.Sprintf("Fleet Config request failed (HTTP %d)", e.Status)
 }
 
 type Client struct {
@@ -47,7 +47,7 @@ func New(baseURL, key string, timeout time.Duration, tlsCA string, insecure bool
 	if err != nil || base == nil || (base.Scheme != "http" && base.Scheme != "https") ||
 		base.Hostname() == "" || base.User != nil || base.RawQuery != "" || base.ForceQuery ||
 		base.Fragment != "" || base.Opaque != "" {
-		return nil, errors.New("invalid registry server URL")
+		return nil, errors.New("invalid Fleet Config server URL")
 	}
 	if timeout <= 0 {
 		return nil, errors.New("request timeout must be positive")
@@ -90,13 +90,13 @@ func (c *Client) Request(ctx context.Context, method, path string, query url.Val
 	route, err := url.Parse(path)
 	if err != nil || route.IsAbs() || route.Host != "" || route.RawQuery != "" ||
 		route.ForceQuery || route.Fragment != "" || !strings.HasPrefix(path, "/") || strings.HasPrefix(path, "//") {
-		return nil, 0, errors.New("invalid registry request path")
+		return nil, 0, errors.New("invalid Fleet Config request path")
 	}
 	target := *c.base
 	escaped := strings.TrimRight(c.base.EscapedPath(), "/") + route.EscapedPath()
 	target.Path, err = url.PathUnescape(escaped)
 	if err != nil {
-		return nil, 0, errors.New("invalid registry request path")
+		return nil, 0, errors.New("invalid Fleet Config request path")
 	}
 	target.RawPath = escaped
 	target.RawQuery = query.Encode()
@@ -110,7 +110,7 @@ func (c *Client) Request(ctx context.Context, method, path string, query url.Val
 	}
 	req, err := http.NewRequestWithContext(ctx, method, target.String(), reader)
 	if err != nil {
-		return nil, 0, errors.New("cannot create registry request")
+		return nil, 0, errors.New("cannot create Fleet Config request")
 	}
 	req.Header.Set("Accept", "application/json")
 	if body != nil {
@@ -131,10 +131,10 @@ func (c *Client) Request(ctx context.Context, method, path string, query url.Val
 		if errors.Is(err, context.DeadlineExceeded) || errors.Is(err, context.Canceled) {
 			return nil, response.StatusCode, transportError(err)
 		}
-		return nil, response.StatusCode, errors.New("cannot read registry response")
+		return nil, response.StatusCode, errors.New("cannot read Fleet Config response")
 	}
 	if len(data) > maxResponseBytes {
-		return nil, response.StatusCode, errors.New("registry response exceeds 32 MiB limit")
+		return nil, response.StatusCode, errors.New("Fleet Config response exceeds 32 MiB limit")
 	}
 	if response.StatusCode < 200 || response.StatusCode >= 300 {
 		failure := &Error{Status: response.StatusCode}
@@ -163,23 +163,23 @@ func (c *Client) Request(ctx context.Context, method, path string, query url.Val
 
 func transportError(err error) error {
 	if errors.Is(err, context.DeadlineExceeded) {
-		return fmt.Errorf("registry request timed out: %w", context.DeadlineExceeded)
+		return fmt.Errorf("Fleet Config request timed out: %w", context.DeadlineExceeded)
 	}
 	if errors.Is(err, context.Canceled) {
-		return fmt.Errorf("registry request canceled: %w", context.Canceled)
+		return fmt.Errorf("Fleet Config request canceled: %w", context.Canceled)
 	}
-	return errors.New("registry connection failed")
+	return errors.New("Fleet Config connection failed")
 }
 
 func object(data []byte) (map[string]any, error) {
 	if desired.ValidateJSON(data) != nil {
-		return nil, errors.New("invalid registry JSON response")
+		return nil, errors.New("invalid Fleet Config JSON response")
 	}
 	decoder := json.NewDecoder(bytes.NewReader(data))
 	decoder.UseNumber()
 	var value map[string]any
 	if err := decoder.Decode(&value); err != nil || value == nil {
-		return nil, errors.New("registry response must be a JSON object")
+		return nil, errors.New("Fleet Config response must be a JSON object")
 	}
 	return value, nil
 }
@@ -224,13 +224,13 @@ func (c *Client) List(ctx context.Context, path, collection string, limit int, c
 		}
 		values, ok := page[collection].([]any)
 		if !ok {
-			return nil, errors.New("invalid registry collection response")
+			return nil, errors.New("invalid Fleet Config collection response")
 		}
 		next := ""
 		if value, exists := page["nextCursor"]; exists {
 			next, ok = value.(string)
 			if !ok {
-				return nil, errors.New("invalid registry pagination cursor")
+				return nil, errors.New("invalid Fleet Config pagination cursor")
 			}
 		}
 		if !all {
@@ -252,7 +252,7 @@ func (c *Client) List(ctx context.Context, path, collection string, limit int, c
 			return result, nil
 		}
 		if seen[next] {
-			return nil, errors.New("registry pagination cursor repeated")
+			return nil, errors.New("Fleet Config pagination cursor repeated")
 		}
 		seen[next] = true
 		cursor = next
