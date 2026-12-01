@@ -12,7 +12,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Bpoe/dsc-registry/internal/clidoc"
+	"github.com/Bpoe/fleetcfg/internal/clidoc"
 )
 
 const resourceMachineID = "550e8400-e29b-41d4-a716-446655440000"
@@ -21,14 +21,14 @@ const resourceReportID = "2e631f22-1183-4264-b131-a328f7dfe789"
 func resourceFixture(t *testing.T, handler http.HandlerFunc) string {
 	t.Helper()
 	directory := t.TempDir()
-	for _, variable := range []string{"DSCREG_CONTEXT", "DSCREG_SERVER", "DSCREG_API_KEY_FILE"} {
+	for _, variable := range []string{"FLEETCFG_CONTEXT", "FLEETCFG_SERVER", "FLEETCFG_API_KEY_FILE"} {
 		t.Setenv(variable, "")
 	}
-	t.Setenv("DSCREG_CONFIG", filepath.Join(directory, "config.yaml"))
-	t.Setenv("DSCREG_API_KEY", "dsca_test.secret")
+	t.Setenv("FLEETCFG_CONFIG", filepath.Join(directory, "config.yaml"))
+	t.Setenv("FLEETCFG_API_KEY", "dsca_test.secret")
 	server := httptest.NewServer(handler)
 	t.Cleanup(server.Close)
-	t.Setenv("DSCREG_SERVER", server.URL)
+	t.Setenv("FLEETCFG_SERVER", server.URL)
 	return directory
 }
 
@@ -100,11 +100,15 @@ func TestResourceApplyLocalDryRunAndValidation(t *testing.T) {
 	if code != 0 || !strings.Contains(output, "9007199254740993") || strings.Contains(output, `"parameters"`) {
 		t.Fatalf("plain dry-run: %d %s %s", code, output, diagnostic)
 	}
-	manifest := "apiVersion: dscreg/v1\nkind: Configuration\nmetadata:\n  name: docker\nspec:\n  machine: apphost01\n  template:\n    resources: []\n  parameters: {}\n"
+	manifest := "apiVersion: fleetcfg/v1\nkind: Configuration\nmetadata:\n  name: docker\nspec:\n  machine: apphost01\n  template:\n    resources: []\n  parameters: {}\n"
 	code, output, diagnostic = resourceRun(manifest, "apply", "-f", "-", "--dry-run=client", "-o", "yaml")
 	documents, err := clidoc.Decode([]byte(output))
 	if code != 0 || err != nil || len(documents) != 1 {
 		t.Fatalf("manifest dry-run: %d %s %s %v", code, output, diagnostic, err)
+	}
+	legacy := strings.Replace(manifest, "fleetcfg/v1", "dscreg/v1", 1)
+	if code, out, err := resourceRun(legacy, "apply", "-f", "-", "--dry-run=client", "-o", "yaml"); code != 0 || !strings.Contains(out, "fleetcfg/v1") {
+		t.Fatalf("legacy manifest dry-run: %d %s %s", code, out, err)
 	}
 	for _, input := range []string{
 		strings.Replace(manifest, "kind: Configuration", "kind: Machine", 1),
@@ -131,7 +135,7 @@ func TestResourceManifestPrevalidatesAllBeforeWrites(t *testing.T) {
 		}
 		fixtureMachine(w)
 	})
-	manifest := `{"apiVersion":"dscreg/v1","kind":"Configuration","metadata":{"name":"docker"},"spec":{"machine":"apphost01","template":{}}}`
+	manifest := `{"apiVersion":"fleetcfg/v1","kind":"Configuration","metadata":{"name":"docker"},"spec":{"machine":"apphost01","template":{}}}`
 	second := strings.Replace(manifest, "apphost01", resourceMachineID, 1)
 	code, _, diagnostic := resourceRun(manifest+"\n---\n"+second, "apply", "-f", "-")
 	if code != 2 || writes != 0 || !strings.Contains(diagnostic, "duplicate assignment") {
@@ -181,7 +185,7 @@ func TestResourceApplyReportsCreatedConfiguredUnchanged(t *testing.T) {
 				}
 				resourceJSON(w, `{"name":"docker","revision":"`+revision+`"}`)
 			})
-			manifest := `{"apiVersion":"dscreg/v1","kind":"Configuration","metadata":{"name":"docker"},"spec":{"machine":"apphost01","template":{"large":9007199254740993},"parameters":{}}}`
+			manifest := `{"apiVersion":"fleetcfg/v1","kind":"Configuration","metadata":{"name":"docker"},"spec":{"machine":"apphost01","template":{"large":9007199254740993},"parameters":{}}}`
 			code, output, diagnostic := resourceRun(manifest, "apply", "-f", "-")
 			if code != 0 || output != "configuration/docker "+outcome+"\n" || len(sequence) != 3 {
 				t.Fatalf("%d %q %v %s", code, output, sequence, diagnostic)
@@ -202,7 +206,7 @@ func TestResourceApplyStructuredMultipleIsOneDocument(t *testing.T) {
 			resourceJSON(w, `{"name":"docker","revision":"new"}`)
 		}
 	})
-	manifest := `{"apiVersion":"dscreg/v1","kind":"Configuration","metadata":{"name":"docker"},"spec":{"machine":"apphost01","template":{}}}`
+	manifest := `{"apiVersion":"fleetcfg/v1","kind":"Configuration","metadata":{"name":"docker"},"spec":{"machine":"apphost01","template":{}}}`
 	manifest += "\n---\n" + strings.Replace(manifest, "docker", "ssh", 1)
 	code, output, diagnostic := resourceRun(manifest, "apply", "-f", "-", "-o", "json")
 	var values []map[string]any
@@ -588,7 +592,7 @@ func TestResourceApplyFailureContinuesAndPreflightFailureNeverWrites(t *testing.
 					}
 				}
 			})
-			manifest := `{"apiVersion":"dscreg/v1","kind":"Configuration","metadata":{"name":"docker"},"spec":{"machine":"apphost01","template":{}}}`
+			manifest := `{"apiVersion":"fleetcfg/v1","kind":"Configuration","metadata":{"name":"docker"},"spec":{"machine":"apphost01","template":{}}}`
 			manifest += "\n---\n" + strings.Replace(manifest, "docker", "ssh", 1)
 			code, output, diagnostic := resourceRun(manifest, "apply", "-f", "-")
 			if preflightFailure {
@@ -672,7 +676,7 @@ func TestResourceDescribeConfigurationCurrentExecution(t *testing.T) {
 		}
 	})
 	code, output, diagnostic := resourceRun("", "describe", "configuration", "docker", "--machine", "apphost01")
-	for _, want := range []string{"current", "Latest execution failed.", "test", "start", "finish", "received", "dsc", resourceReportID, "dscreg get report"} {
+	for _, want := range []string{"current", "Latest execution failed.", "test", "start", "finish", "received", "dsc", resourceReportID, "fleetcfg get report"} {
 		if code != 0 || !strings.Contains(output, want) {
 			t.Fatalf("missing %q: %d %s %s", want, code, output, diagnostic)
 		}
@@ -720,7 +724,7 @@ func TestResourceHelpHasSummariesAndExamples(t *testing.T) {
 	}
 	for _, args := range [][]string{{"apply", "--help"}, {"apply", "configuration", "--help"}} {
 		code, output, diagnostic := resourceRun("", args...)
-		if code != 0 || !strings.Contains(output, "Examples:") || !strings.Contains(output, "dscreg apply") {
+		if code != 0 || !strings.Contains(output, "Examples:") || !strings.Contains(output, "fleetcfg apply") {
 			t.Fatalf("help %v: %d %s %s", args, code, output, diagnostic)
 		}
 	}

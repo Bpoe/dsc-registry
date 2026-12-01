@@ -1,28 +1,30 @@
-# DSC Registry
+# Fleet Config
 
-**DSC Registry is a lightweight, self-hosted management service for Microsoft Desired 
-State Configuration (DSC).** It provides a central place to manage configurations across 
+Upgrading from DSC Registry? Follow the [migration guide](docs/migration.md).
+
+**Fleet Config is a lightweight, self-hosted management service for Microsoft Desired
+State Configuration (DSC).** It provides a central place to manage configurations across
 a fleet of machines and monitor their configuration state.
 
-DSC Registry uses a pull-based architecture. Machines periodically retrieve their assigned 
-configurations from the Registry and report the results of local reconciliation. This 
-allows administrators to centrally manage desired state, track configuration changes, 
+Fleet Config uses a pull-based architecture. Machines periodically retrieve their assigned
+configurations from Fleet Config and report the results of local reconciliation. This
+allows administrators to centrally manage desired state, track configuration changes,
 and monitor compliance without directly connecting to individual machines.
 
-DSC Registry works alongside two companion components:
+Fleet Config works alongside two companion components:
 
-- **dscd** — A local daemon that continuously reconciles machine configuration using 
+- **dscd** — A local daemon that continuously reconciles machine configuration using
 Microsoft DSC.
-- **dscregsyncd** — A synchronization agent that retrieves configurations from DSC Registry 
+- **fleetsyncd** — A synchronization agent that retrieves configurations from Fleet Config
 and uploads reconciliation results.
 
-DSC Registry itself does not execute configurations. It acts as the central management 
+Fleet Config itself does not execute configurations. It acts as the central management
 service, while configuration execution remains the responsibility of each machine.
 
 ## Development Status
 
-`dscregd` is the DSC Registry configuration-delivery server. It does not execute
-DSC. The separate `dscsyncd` sync agent and `dscd` reconciler are not included.
+`fleetcfgd` is the Fleet Config configuration-delivery server. It does not execute
+DSC. The separate `fleetsyncd` sync agent and `dscd` reconciler are not included.
 
 **Current milestone: latest reports and machine status (real-NFS validation pending).**
 The executable provides local administrator bootstrap,
@@ -41,24 +43,24 @@ and the [API](docs/api.md) and [design](docs/design.md) contracts.
 
 ## Administration CLI
 
-`dscreg` is the standalone Registry administration client, separate from the
-`dscregd` service, machine synchronization agent (`dscregsyncd`/`dscsyncd`), and
+`fleetcfg` is the standalone Fleet Config administration client, separate from the
+`fleetcfgd` service, machine synchronization agent (`fleetsyncd`/`fleetsyncd`), and
 local `dscd` reconciler. Release archives and native packages include it.
 It supports named contexts, protected administrator credentials, resource-oriented
 commands, YAML/JSON configuration apply and export, execution observations,
 reports, and credential rotation without local DSC or database access.
 
 ```sh
-dscreg config set-context homelab --server https://registry.example.com
-dscreg config use-context homelab
-dscreg auth login --api-key-stdin
-dscreg get machines
-dscreg apply -f registry.yaml
-dscreg describe machine apphost01
-dscreg tui
+fleetcfg config set-context homelab --server https://fleetcfg.example.com
+fleetcfg config use-context homelab
+fleetcfg auth login --api-key-stdin
+fleetcfg get machines
+fleetcfg apply -f fleet-config.yaml
+fleetcfg describe machine apphost01
+fleetcfg tui
 ```
 
-`dscreg tui` launches a terminal browser with confirmed deletion using the same
+`fleetcfg tui` launches a terminal browser with confirmed deletion using the same
 configured server, context, administrator credentials, TLS settings, and timeout. In an
 interactive terminal, follow Machines → Machine → Configuration → Latest report.
 Enter opens selections, Escape returns without losing selection, `/` filters
@@ -85,7 +87,7 @@ configuration, or bootstrap credentials. See
 [release installation and maintainer instructions](docs/operations.md#release-packages)
 for verification, protected configuration, Windows service hosting and release
 recovery. Builds are unsigned; checksums detect corruption, not publisher identity.
-`dscregd --version` prints the embedded release version and source commit
+`fleetcfgd --version` prints the embedded release version and source commit
 without opening configuration, database or report storage.
 
 ## Local startup
@@ -96,8 +98,8 @@ For example, in PowerShell:
 
 ```powershell
 New-Item -ItemType Directory -Force .\data\reports
-go run .\cmd\dscregd bootstrap -database-dsn .\data\registry.db -name operator
-go run .\cmd\dscregd -database-dsn .\data\registry.db -report-root .\data\reports
+go run .\cmd\fleetcfgd bootstrap -database-dsn .\data\registry.db -name operator
+go run .\cmd\fleetcfgd -database-dsn .\data\registry.db -report-root .\data\reports
 ```
 
 Protect `data` with permissions/ACLs granting access only to the service account
@@ -138,7 +140,7 @@ database errors, or an unsupported migration version.
 
 ## Settings
 
-Use `go run .\cmd\dscregd -h` and `bootstrap -h` for flags. Optionally pass
+Use `go run .\cmd\fleetcfgd -h` and `bootstrap -h` for flags. Optionally pass
 `-config` to read a JSON configuration file once at startup. For example, a
 complete production configuration using PostgreSQL is:
 
@@ -149,7 +151,7 @@ complete production configuration using PostgreSQL is:
     "engine": "postgres",
     "dsn": "postgres://registry@localhost/registry?sslmode=verify-full"
   },
-  "reportRoot": "/var/lib/dscregd/reports",
+  "reportRoot": "/var/lib/fleetcfgd/reports",
   "pollMaxAge": "5m",
   "maxRequestBytes": 1048576,
   "maxReportBytes": 16777216,
@@ -165,13 +167,13 @@ complete production configuration using PostgreSQL is:
 ```
 
 ```sh
-dscregd bootstrap -config /etc/dscregd/config.json -name operator
-dscregd -config /etc/dscregd/config.json
-dscregd -config /etc/dscregd/config.json -listen 127.0.0.1:9090
+fleetcfgd bootstrap -config /etc/fleetcfgd/config.json -name operator
+fleetcfgd -config /etc/fleetcfgd/config.json
+fleetcfgd -config /etc/fleetcfgd/config.json -listen 127.0.0.1:9090
 ```
 
 The same `-config` flag works on Windows, for example
-`dscregd -config C:\ProgramData\dscregd\config.json`. For SQLite, use
+`fleetcfgd -config C:\ProgramData\fleetcfgd\config.json`. For SQLite, use
 `"database": {"engine": "sqlite", "dsn": "data/registry.db"}`.
 
 Optional `database.maxOpenConnections` and `database.maxIdleConnections` control
@@ -213,7 +215,7 @@ Property names remain case-sensitive. Duplicate properties at any depth,
 including inside ignored objects and arrays, are rejected. Explicit nulls and
 invalid types/durations for recognized settings, malformed JSON, and extra JSON
 documents are also rejected. This applies to both server startup and bootstrap, not
-Registry API payload validation. Final merged settings must pass normal validation.
+Fleet Config API payload validation. Final merged settings must pass normal validation.
 An unreadable file is fatal when `-config` is supplied. Without it, only defaults
 and explicit CLI flags apply. There is no implicit file discovery, environment
 override, or hot reload; restart to apply file changes. Optional eventing
@@ -264,7 +266,7 @@ and supply the named password environment variable securely to the service:
 {
   "eventing": {
     "endpoint": "amqps://rabbitmq.example.com:5671",
-    "address": "/queues/registry-events",
+    "address": "/queues/fleetcfg-events",
     "auth": {
       "type": "plain",
       "username": "registry",
@@ -274,7 +276,7 @@ and supply the named password environment variable securely to the service:
 }
 ```
 
-Provision the destination outside Registry. Committed machine, configuration
+Provision the destination outside Fleet Config. Committed machine, configuration
 and report changes produce CloudEvents 1.0 JSON notifications containing only
 resource identifiers. A bounded queue (default 1,000) and one in-process AMQP
 1.0 worker isolate HTTP operations from broker latency/outages. Full queues and
@@ -288,16 +290,16 @@ CAs/client certificates, timeouts, shutdown, diagnostics and integration tests.
 
 ### HTTP and HTTPS
 
-Without native TLS settings, `dscregd` serves ordinary HTTP. HTTP is fully
+Without native TLS settings, `fleetcfgd` serves ordinary HTTP. HTTP is fully
 supported on any listening interface, with no opt-in flag, proxy assertion or
 confirmation. The default remains `127.0.0.1:8080`; hostnames, wildcard hosts
 and other local interfaces are also supported. For example (with the database
 parent and report directory already created):
 
 ```sh
-dscregd -listen 127.0.0.1:8080
-dscregd -listen 0.0.0.0:8080
-dscregd -listen 192.168.1.10:8080
+fleetcfgd -listen 127.0.0.1:8080
+fleetcfgd -listen 0.0.0.0:8080
+fleetcfgd -listen 192.168.1.10:8080
 ```
 
 **HTTPS is recommended** because it encrypts API keys and registration tokens
@@ -328,7 +330,7 @@ TLS command-line flags. A complete native HTTPS example:
 Create the data/report directories and supply the certificate/key, then start:
 
 ```powershell
-.\dscregd.exe -config .\config.json
+.\fleetcfgd.exe -config .\config.json
 Invoke-RestMethod https://localhost:8443/health/ready # In a second terminal
 ```
 
@@ -355,7 +357,7 @@ provide those private-key export methods.
 
 Reverse-proxy TLS remains available for production deployments needing
 centralized certificate renewal, load balancing, traffic limits or edge policy.
-A reverse proxy or load balancer can terminate HTTPS while `dscregd` listens
+A reverse proxy or load balancer can terminate HTTPS while `fleetcfgd` listens
 on ordinary HTTP, with no special server setting. The HTTP startup warning still
 applies to that backend connection. Use network controls appropriate to the
 deployment to protect unencrypted traffic. Forwarded headers do not grant
@@ -410,7 +412,7 @@ for units, aggregation and redaction boundaries; there is no public metrics API.
 
 ## Bootstrap and credential rotation
 
-The local `dscregd bootstrap` command opens only the database, not the HTTP
+The local `fleetcfgd bootstrap` command opens only the database, not the HTTP
 listener or report storage. It accepts `-config`, `-database-engine`, `-database-dsn`,
 `-startup-timeout`, `-sqlite-busy-timeout`, and `-name` (default `administrator`).
 It reads the same JSON format and precedence rules, but validates only database
@@ -499,7 +501,7 @@ In a private PowerShell terminal, load `$adminApiKey` from a secret store and
 create a token over trusted HTTPS:
 
 ```powershell
-$baseUri = 'https://registry.example.com'
+$baseUri = 'https://fleetcfg.example.com'
 $registration = Invoke-RestMethod -Method Post `
     -Uri "$baseUri/v1/registration-tokens" `
     -Headers @{ Authorization = "ApiKey $adminApiKey" } `
@@ -511,7 +513,7 @@ Securely deliver `$registration.token` to the new machine as
 `$registrationToken`. On that machine:
 
 ```powershell
-$baseUri = 'https://registry.example.com'
+$baseUri = 'https://fleetcfg.example.com'
 $machine = Invoke-RestMethod -Method Post `
     -Uri "$baseUri/v1/agent/register" `
     -Headers @{ Authorization = "Bearer $registrationToken" } `
@@ -618,9 +620,9 @@ Machine credentials can POST `/v1/agent/reports`, containing `configurationName`
 UUID retained across retries), and the original dscd schemaVersion=1 `result`.
 The result's `configuration` must be a nonempty string; `parameters` may be
 omitted, null, or a string (including empty). Both are informational client
-paths preserved unchanged: `dscregsync/docker.json`, `managed/docker.json`,
+paths preserved unchanged: `fleetsync/docker.json`, `managed/docker.json`,
 `custom/docker.yaml`, and other nonempty configuration paths are accepted.
-Registry enforces no local directory or filename convention, including for
+Fleet Config enforces no local directory or filename convention, including for
 parameter paths. These values never determine authorization, database record
 selection, or server filesystem paths; identity comes from the authenticated
 machine and `configurationName`.
@@ -765,7 +767,7 @@ The normal suite always exercises SQLite. To also run real PostgreSQL migration,
 constraint, CRUD, concurrent-bootstrap/deletion/configuration updates,
 report write/commit faults, history upgrades, concurrent publication/reads,
 polling, CLI, and HTTP tests, set
-`DSCREGISTRY_TEST_POSTGRES_DSN` to a **disposable test database** before running
+`FLEETCFG_TEST_POSTGRES_DSN` to a **disposable test database** before running
 `go test ./...`. Its account must be allowed to create schemas. Each test creates
 a unique schema, pins connections to it, and drops only that schema on cleanup.
 Tests never drop the configured database. With no test DSN, PostgreSQL tests
@@ -780,7 +782,7 @@ skipped when the OS cannot support them.
 `main`, and manual dispatch. It uses the Go version from `go.mod` and explicitly
 fails on unformatted Go files, verifies modules, runs `go vet`, and runs the
 normal and race suites on a non-root Linux host. Both suites configure
-`DSCREGISTRY_TEST_POSTGRES_DSN` against a disposable PostgreSQL 16 service, so
+`FLEETCFG_TEST_POSTGRES_DSN` against a disposable PostgreSQL 16 service, so
 the existing SQLite and PostgreSQL integration cases run together; missing
 PostgreSQL configuration fails CI rather than opting out. Separate builds
 check Linux amd64 and arm64 with CGO disabled. A Windows job also exercises server transports (including
@@ -804,7 +806,7 @@ remain explicit; green CI alone is not a fully demonstrated NFS deployment or
 an HA/capacity guarantee. The separate sync agent remains out of scope.
 
 Manually publishing a stable release triggers multi-platform
-`ghcr.io/bpoe/dsc-registry` publication from that release's checksummed Linux
+`ghcr.io/bpoe/fleetcfg` publication from that release's checksummed Linux
 archives and tagged Dockerfile. Tag pushes, drafts, prereleases and pull requests
 do not publish images; only the release's `vX.Y.Z` tag is published, without
 moving aliases. See [container operations](docs/operations.md#containers)

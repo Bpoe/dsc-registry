@@ -1,24 +1,24 @@
-# DSC Registry — architecture and product contract
+# Fleet Config — architecture and product contract
 
 **Status:** implementation-ready design baseline (2026-10-18).  
-**Scope:** `dscregd`, the DSC Registry server. Integration obligations for `dscsyncd` and `dscd` are documented, but they are separate executables/projects.
+**Scope:** `fleetcfgd`, the Fleet Config server. Integration obligations for `fleetsyncd` and `dscd` are documented, but they are separate executables/projects.
 
 ## 1. Purpose
 
-**Naming:** The product is **DSC Registry**; the server repository is `dsc-registry`, and its executable/service is `dscregd`. The separately developed machine sync daemon is `dscsyncd`; the existing local reconciler remains `dscd`. These are distinct processes.
+**Naming:** The product is **Fleet Config**; the server repository is `fleetcfg`, and its executable/service is `fleetcfgd`. The separately developed machine sync daemon is `fleetsyncd`; the existing local reconciler remains `dscd`. These are distinct processes.
 
-DSC Registry is a small, self-hostable control plane for delivering DSC desired-state inputs to authenticated machines and preserving their execution reports. It is **not** a DSC execution engine, policy compiler, workflow engine, scheduler, inventory collector, or replacement for the local reconciler.
+Fleet Config is a small, self-hostable control plane for delivering DSC desired-state inputs to authenticated machines and preserving their execution reports. It is **not** a DSC execution engine, policy compiler, workflow engine, scheduler, inventory collector, or replacement for the local reconciler.
 
 ```text
 administrator ── admin API ──┐
                              │
-                         dscregd (DSC Registry, Go HTTP)
+                         fleetcfgd (Fleet Config, Go HTTP)
                          ├── SQLite or PostgreSQL (metadata, keys, latest reports)
                          └── filesystem reports (original full envelopes)
                              │
         machine API  ◀────────┘
              ▲
-      dscsyncd (Go, independent)
+      fleetsyncd (Go, independent)
        ├── GET desired configurations; write to a client-owned directory
        └── POST latest dscd result envelopes
              │
@@ -27,7 +27,7 @@ administrator ── admin API ──┐
        └── writes local result envelopes under results.d/
 ```
 
-**Operating principle:** Machines continue applying their last locally cached desired state while DSC Registry is down or disconnected. Remote deletion stops future reconciliation of that configuration; it **does not undo** changes already applied on the machine.
+**Operating principle:** Machines continue applying their last locally cached desired state while Fleet Config is down or disconnected. Remote deletion stops future reconciliation of that configuration; it **does not undo** changes already applied on the machine.
 
 ## 2. Implementation decisions
 
@@ -48,7 +48,7 @@ administrator ── admin API ──┐
 
 ### Server responsibility boundaries
 
-`cmd/dscregd` constructs the database, confined report store, event dispatcher,
+`cmd/fleetcfgd` constructs the database, confined report store, event dispatcher,
 application service and HTTP handler explicitly. Dependencies flow from
 `httpapi` to `service`, then to `database`, `reportstore` and `eventing`;
 infrastructure never imports HTTP or services.
@@ -87,13 +87,13 @@ separately persisted status projection.
 
 ### Explicit non-goals for v1
 
-No web UI, general-purpose event history, report analytics, groups/tags/policy inheritance, template catalog, rollout orchestrator, API-key OAuth exchange, SSH/mTLS/Entra API identities, per-tenant RBAC, required message broker, persistent event queues, Kubernetes dependency, database partitioning, automatic NFS provisioning, or support for generic remote report/object storage providers. Do not implement speculative hooks for these. Optional best-effort event publishing is described below; broker certificate authentication does not change Registry API authentication.
+No web UI, general-purpose event history, report analytics, groups/tags/policy inheritance, template catalog, rollout orchestrator, API-key OAuth exchange, SSH/mTLS/Entra API identities, per-tenant RBAC, required message broker, persistent event queues, Kubernetes dependency, database partitioning, automatic NFS provisioning, or support for generic remote report/object storage providers. Do not implement speculative hooks for these. Optional best-effort event publishing is described below; broker certificate authentication does not change Fleet Config API authentication.
 
 ## 3. Terminology and invariants
 
 - **Machine:** one registered machine, identified by server-generated UUID. Machine-local API credentials are scoped to this UUID.
 - **Machine name:** original UTF-8 display name, globally unique under `NFC(full Unicode case fold(NFC(name)))`. Administrator collection lookup by `?name=...` returns one exact match or `404`; conflicting creation returns `409`. Names never confer authorization, replace UUIDs, or change resource routes. No renaming API is supported.
-- **Template:** a required structured **JSON object** containing the DSC document (`$schema`, parameter declarations, resources, variables, outputs, `metadata.dscd.operation`, etc.). The HTTP request embeds the object directly; there is no `format`/`content` wrapper. `operation` is **not** a separate DSC Registry setting. The Registry treats DSC fields as opaque values.
+- **Template:** a required structured **JSON object** containing the DSC document (`$schema`, parameter declarations, resources, variables, outputs, `metadata.dscd.operation`, etc.). The HTTP request embeds the object directly; there is no `format`/`content` wrapper. `operation` is **not** a separate Fleet Config setting. The Fleet Config treats DSC fields as opaque values.
 - **Parameters:** optional structured **JSON object** containing DSC's direct parameter mapping, embedded directly in the API request. Missing or `null` means no sidecar; `{}` is a present, empty parameter mapping. YAML translation, when needed, happens in a user-facing CLI before the HTTP request. Do not interpret, expand or log parameter values.
 - **Configuration:** uniquely `(MachineId, Name)`, with embedded Template, optional Parameters and an opaque per-content revision ID; no shared template table, `enabled` flag, or separate assignment entity.
 - **Machine configuration revision:** machine-scoped, monotonically increasing integer. Only desired-state create/change/delete increments it. Result uploads, status writes and API-key changes do not.
@@ -151,14 +151,14 @@ Report operations are `set`, `test`, and `export`. Exports use the existing
 report upload/retrieval API, storage, latest-only retention, and execution-status
 rules without interpreting or transforming the exported DSC resources.
 Inventory indexing and fleet-wide search belong to optional external consumers
-of the admin report API, not Registry. Templates remain opaque, including
+of the admin report API, not Fleet Config. Templates remain opaque, including
 `metadata.dscd.operation` and `metadata.dscd.frequency`; scheduling belongs to
 the local reconciler, not the server.
 
 The envelope's `configuration` is a required nonempty string; `parameters` may
 be omitted, null, or a string (including empty). Both are informational client
-paths, preserved unchanged. Registry enforces no local directory, basename or
-extension: `managed/docker.json`, `dscregsync/docker.json`, and
+paths, preserved unchanged. Fleet Config enforces no local directory, basename or
+extension: `managed/docker.json`, `fleetsync/docker.json`, and
 `custom/docker.yaml` are all valid examples. Only `configurationName`
 and the authenticated machine identify a report's
 configuration. Embedded paths never select database records, authorize access,
@@ -201,7 +201,7 @@ selects native HTTPS using `http.Server` and TLS 1.2+ with Go's secure defaults;
 invalid credentials fail startup without HTTP fallback. Otherwise the server
 serves HTTP and logs one structured unencrypted-transport warning at startup,
 never per request. A reverse proxy or load balancer may terminate HTTPS while
-`dscregd` serves ordinary HTTP; no proxy assertion is needed. There is no
+`fleetcfgd` serves ordinary HTTP; no proxy assertion is needed. There is no
 automatic TLS enablement or HTTP-to-HTTPS redirect. Authentication and
 authorization requirements are identical over both transports. Authorization header:
 
@@ -211,7 +211,7 @@ Authorization: ApiKey dscm_<keyId>.<secret>
 
 `dscm_` denotes machine keys and `dsca_` administrator keys. Generate 256-bit cryptographically random secrets. Only show secret material once, at issuance; store a keyed/strong digest with fixed-time verification, plus a non-secret key ID for indexed lookup. Never log credentials or secrets. Support multiple concurrently valid keys per owner for overlap during rotation and immediate revocation. Administrator keys can manage machines and credentials; machine keys can fetch only their own desired state and upload only their own results. Avoid giving machine keys admin read access.
 
-A local `dscregd` bootstrap/admin command provisions the initial administrator and prints its first key once to a protected output. Administrator-created machines and key issuance remain separate operations; don't implicitly return a permanent key from normal machine GET responses.
+A local `fleetcfgd` bootstrap/admin command provisions the initial administrator and prints its first key once to a protected output. Administrator-created machines and key issuance remain separate operations; don't implicitly return a permanent key from normal machine GET responses.
 
 Administrators may create reusable enrollment credentials with
 `POST /v1/registration-tokens`, using their ordinary API key. The optional
@@ -239,7 +239,7 @@ A database-backed key lookup on each call is acceptable initially; consider cach
 
 ## 8. Operations, availability and growth
 
-- Single-node self-hosting: `dscregd` + local SQLite + protected filesystem report root. Simple; **not HA**.
+- Single-node self-hosting: `fleetcfgd` + local SQLite + protected filesystem report root. Simple; **not HA**.
 - HA self-hosting: two or more API replicas, PostgreSQL HA, and shared accessible report storage. All replicas access the same configured report root; shared dependency outages do not change liveness or readiness; real operation failures provide diagnostic signals.
 - Azure small HA stamp (~10K–20K machines): two availability-zone-separated Cobalt API VMs, zone-redundant PostgreSQL where deployable, one ZRS Azure Files SSD NFS share.
 - Azure large stamp: additional API replicas and larger PostgreSQL. Report-storage capacity must be measured and provisioned appropriately. Sizing and Azure cost estimates are **hypotheses** until multi-day load testing.
@@ -259,7 +259,7 @@ event SQL records, new daemon or HTTP API changes are introduced.
 
 The database has no eventing dependency: it returns committed mutation outcomes,
 and services choose notifications without extra classification queries.
-`cmd/dscregd` injects the dispatcher into the application service and owns worker
+`cmd/fleetcfgd` injects the dispatcher into the application service and owns worker
 startup and shutdown. Direct persistence calls remain silent; notifications are
 not transaction hooks or database callbacks.
 
@@ -284,11 +284,11 @@ APIs when consistency is required.
 The current [`dsc-reconciler`](https://github.com/Bpoe/dsc-reconciler) design is authoritative for `dscd` behavior:
 
 - Local inputs: Linux `/etc/dsc/config.d`; Windows `%ProgramData%\\dsc\\config.d`. `dscd` discovers recursively, skipping dot-prefixed names and symlinks.
-- `dscd` **in general** accepts `.yaml` or `.json` templates and matching `.parameters.yaml` or `.parameters.json` sidecars, including local administrator-owned YAML files. **Registry sync writes JSON files**, for example `dscregsync/{name}.json` and, if parameters are present, `dscregsync/{name}.parameters.json`. This client writing convention does not restrict filenames in uploaded reports. Each configuration is independent; filename sorting is **execution order only**, not dependency semantics.
-- Managed sync-agent files belong under a client-owned subdirectory, for example `dscregsync/`, and must not overwrite administrator-owned local files. Registry does not enforce a specific local configuration directory.
-- Result files are mirrored under the results root, with suffix `.result.json` **after the template extension**. For example, a local `dscregsync/docker.json` produces `dscregsync/docker.json.result.json`. This is a client filesystem convention, not a Registry upload requirement.
+- `dscd` **in general** accepts `.yaml` or `.json` templates and matching `.parameters.yaml` or `.parameters.json` sidecars, including local administrator-owned YAML files. **Fleet Config sync writes JSON files**, for example `fleetsync/{name}.json` and, if parameters are present, `fleetsync/{name}.parameters.json`. This client writing convention does not restrict filenames in uploaded reports. Each configuration is independent; filename sorting is **execution order only**, not dependency semantics.
+- Managed sync-agent files belong under a client-owned subdirectory, for example `fleetsync/`, and must not overwrite administrator-owned local files. Fleet Config does not enforce a specific local configuration directory.
+- Result files are mirrored under the results root, with suffix `.result.json` **after the template extension**. For example, a local `fleetsync/docker.json` produces `fleetsync/docker.json.result.json`. This is a client filesystem convention, not a Fleet Config upload requirement.
 - Envelope `schemaVersion: 1` exposes `configuration`, `operation`, `parameters?`, `inputHash?`, `startedAt`, `finishedAt`, `durationMs`, `outcome`, `exitCode`, `dscResult`, `error`, and `stderr`. Some nullable/optional fields legitimately do not exist on failure.
-- `inputHash` follows `dscd-input-v2` framing over the **actual serialized file bytes** and effective `set`/`test` operation. It is **not** the server's opaque configuration revision or naïve content SHA-256. The sync agent must track revision-to-installed-input identity and must not fabricate equivalence. JSON input normalization by the Registry means the client's initial YAML/JSON formatting is not part of that identity.
+- `inputHash` follows `dscd-input-v2` framing over the **actual serialized file bytes** and effective `set`/`test` operation. It is **not** the server's opaque configuration revision or naïve content SHA-256. The sync agent must track revision-to-installed-input identity and must not fabricate equivalence. JSON input normalization by the Fleet Config means the client's initial YAML/JSON formatting is not part of that identity.
 - The existing `dscd` default full-pass interval in repository documentation is currently **5 minutes**, not 15. Changing it to ~15 minutes plus jitter is a *separate proposed change* for fleet economics; do not silently describe it as already implemented.
 - `dscd` invokes DSC's server interface and emits its own envelope. The new service should not require `dscd` to change how it executes DSC.
 

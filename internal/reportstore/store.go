@@ -33,7 +33,7 @@ func Open(ctx context.Context, path string) (*Store, error) {
 	if err != nil {
 		return nil, fmt.Errorf("open report root: %w", err)
 	}
-	s := &Store{path: canonical, root: root, operationDuration: newStorageMetric(), tracer: otel.Tracer("github.com/Bpoe/dsc-registry/internal/reportstore")}
+	s := &Store{path: canonical, root: root, operationDuration: newStorageMetric(), tracer: otel.Tracer("github.com/Bpoe/fleetcfg/internal/reportstore")}
 	if err := s.Check(ctx); err != nil {
 		return nil, errors.Join(err, root.Close())
 	}
@@ -59,13 +59,13 @@ func (s *Store) Check(ctx context.Context) (err error) {
 	if !os.SameFile(current, opened) {
 		return errors.New("configured report root was replaced")
 	}
-	name := ".dscregd-probe-" + rand.Text()
+	name := ".fleetcfgd-probe-" + rand.Text()
 	file, err := s.root.OpenFile(name, os.O_CREATE|os.O_EXCL|os.O_RDWR, 0o600)
 	if err != nil {
 		return fmt.Errorf("create report probe: %w", err)
 	}
 	defer func() { err = errors.Join(err, s.root.Remove(name)) }()
-	_, writeErr := file.WriteString("dscregd\n")
+	_, writeErr := file.WriteString("fleetcfgd\n")
 	closeErr := file.Close()
 	if err := errors.Join(writeErr, closeErr); err != nil {
 		return fmt.Errorf("write report probe: %w", err)
@@ -74,7 +74,7 @@ func (s *Store) Check(ctx context.Context) (err error) {
 	if err != nil {
 		return fmt.Errorf("read report probe: %w", err)
 	}
-	if string(data) != "dscregd\n" {
+	if string(data) != "fleetcfgd\n" {
 		return errors.New("report probe content mismatch")
 	}
 	return ctx.Err()

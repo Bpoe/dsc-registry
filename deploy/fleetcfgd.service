@@ -1,0 +1,24 @@
+[Unit]
+Description=Fleet Config configuration delivery API
+After=network-online.target dscregd.service
+Conflicts=dscregd.service
+Wants=network-online.target
+# Add RequiresMountsFor=/var/lib/fleetcfgd/reports in a drop-in for an NFS root.
+
+[Service]
+User=fleetcfgd
+Group=fleetcfgd
+ExecStart=/usr/local/bin/fleetcfgd -config /etc/fleetcfgd/config.json
+Restart=on-failure
+RestartSec=5s
+TimeoutStopSec=25s
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/fleetcfgd
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+
+[Install]
+WantedBy=multi-user.target

@@ -7,8 +7,8 @@ import (
 	"database/sql"
 	"errors"
 
-	"github.com/Bpoe/dsc-registry/internal/apikey"
-	"github.com/Bpoe/dsc-registry/internal/desired"
+	"github.com/Bpoe/fleetcfg/internal/apikey"
+	"github.com/Bpoe/fleetcfg/internal/desired"
 	"github.com/google/uuid"
 )
 

@@ -3,7 +3,7 @@
     <AcceptEula>wix7</AcceptEula>
     <InstallerPlatform>x64</InstallerPlatform>
     <OutputType>Package</OutputType>
-    <OutputName>dscregd-$(ReleaseVersion)-windows-amd64</OutputName>
+    <OutputName>fleetcfgd-$(ReleaseVersion)-windows-amd64</OutputName>
     <!-- CI's VERSION environment variable contains a v-prefixed tag, not a NuGet version. -->
     <Version>$(ProductVersion)</Version>
     <DefineConstants>ReleaseVersion=$(ReleaseVersion);ProductVersion=$(ProductVersion);BinaryPath=$(BinaryPath);CliBinaryPath=$(CliBinaryPath)</DefineConstants>

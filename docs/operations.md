@@ -1,6 +1,6 @@
-# Operating DSC Registry
+# Operating Fleet Config
 
-This runbook covers one `dscregd` installation and a bounded two-replica
+This runbook covers one `fleetcfgd` installation and a bounded two-replica
 verification. It does not provision PostgreSQL HA, NFS, load balancers, cloud
 resources or a sync agent. Two API replicas alone are **not HA**: the database,
 report server, network, TLS edge and operator recovery are separate failure
@@ -14,31 +14,31 @@ binary checksum, database version, report mount/export, configuration and
 backup identifiers in protected operator records. Build on a trusted builder:
 
 ```sh
-CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -o dscregd ./cmd/dscregd
-sha256sum dscregd
+CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -o fleetcfgd ./cmd/fleetcfgd
+sha256sum fleetcfgd
 # Use GOARCH=arm64 for ARM64 hosts. No DSC binary or C compiler is required.
 ```
 
 The following are **operator installation instructions**, not actions performed
 by this repository or its tests. On a systemd Linux host, create a dedicated
-non-login `dscregd` service account, then install:
+non-login `fleetcfgd` service account, then install:
 
 ```sh
-sudo install -m 0755 dscregd /usr/local/bin/dscregd
-sudo install -d -o root -g dscregd -m 0750 /etc/dscregd
-sudo install -d -o dscregd -g dscregd -m 0700 /var/lib/dscregd
-sudo install -d -o dscregd -g dscregd -m 0700 /var/lib/dscregd/reports
-sudo install -m 0644 deploy/dscregd.service /etc/systemd/system/dscregd.service
+sudo install -m 0755 fleetcfgd /usr/local/bin/fleetcfgd
+sudo install -d -o root -g fleetcfgd -m 0750 /etc/fleetcfgd
+sudo install -d -o fleetcfgd -g fleetcfgd -m 0700 /var/lib/fleetcfgd
+sudo install -d -o fleetcfgd -g fleetcfgd -m 0700 /var/lib/fleetcfgd/reports
+sudo install -m 0644 deploy/fleetcfgd.service /etc/systemd/system/fleetcfgd.service
 ```
 
-Create `/etc/dscregd/config.json`, owned by root, group `dscregd`, mode `0640`
+Create `/etc/fleetcfgd/config.json`, owned by root, group `fleetcfgd`, mode `0640`
 (or service-owned `0600` in a non-writable parent):
 
 ```json
 {
   "listenAddress": "127.0.0.1:8080",
-  "database": {"engine": "sqlite", "dsn": "/var/lib/dscregd/registry.db"},
-  "reportRoot": "/var/lib/dscregd/reports"
+  "database": {"engine": "sqlite", "dsn": "/var/lib/fleetcfgd/registry.db"},
+  "reportRoot": "/var/lib/fleetcfgd/reports"
 }
 ```
 
@@ -49,9 +49,9 @@ the service user in a private, non-recorded terminal, storing its one-time key
 in a secret manager; do not send it to journald:
 
 ```sh
-sudo -u dscregd /usr/local/bin/dscregd bootstrap -config /etc/dscregd/config.json
+sudo -u fleetcfgd /usr/local/bin/fleetcfgd bootstrap -config /etc/fleetcfgd/config.json
 sudo systemctl daemon-reload
-sudo systemctl enable --now dscregd
+sudo systemctl enable --now fleetcfgd
 curl --fail --max-time 5 http://127.0.0.1:8080/health/ready
 ```
 
@@ -68,46 +68,46 @@ measurements, not a claimed machine capacity.
 ## Release packages
 
 Download a reviewed, published release from
-[GitHub Releases](https://github.com/Bpoe/dsc-registry/releases). Linux amd64
+[GitHub Releases](https://github.com/Bpoe/fleetcfg/releases). Linux amd64
 and arm64 each have a `.tar.gz`, `.deb` and `.rpm`; Windows amd64 has a `.zip`
 and `.msi`. All eight assets share one `SHA256SUMS` manifest. From a directory
 containing all assets, run `sha256sum --check --strict SHA256SUMS`. For a single
 asset, compare its SHA-256 to that exact filename's entry (PowerShell:
-`Get-FileHash .\dscregd-vX.Y.Z-windows-amd64.msi -Algorithm SHA256`).
+`Get-FileHash .\fleetcfgd-vX.Y.Z-windows-amd64.msi -Algorithm SHA256`).
 These builds are **not signed**; retrieve checksums from the trusted release
 page. Checksums are not independent authentication.
 
-Archives contain both versioned `bin/dscregd` and `bin/dscreg` (`.exe` on Windows),
+Archives contain both versioned `bin/fleetcfgd` and `bin/fleetcfg` (`.exe` on Windows),
 operator/API/CLI docs, the license, and example configuration.
 Linux archives also include the manual systemd unit from `deploy/`. Extract a
 Linux archive, change to its top-level directory, and follow the manual install
-above using `bin/dscregd` rather than a locally built binary. The archive unit
-uses `/usr/local/bin/dscregd`.
-For CLI-only use, copy `bin/dscreg` into a directory on `PATH` (for example
-`sudo install -m 0755 bin/dscreg /usr/local/bin/dscreg` on Linux), or copy
-`bin\dscreg.exe` to a user-controlled directory on Windows and add that directory
+above using `bin/fleetcfgd` rather than a locally built binary. The archive unit
+uses `/usr/local/bin/fleetcfgd`.
+For CLI-only use, copy `bin/fleetcfg` into a directory on `PATH` (for example
+`sudo install -m 0755 bin/fleetcfg /usr/local/bin/fleetcfg` on Linux), or copy
+`bin\fleetcfg.exe` to a user-controlled directory on Windows and add that directory
 to your user `PATH`. Neither binary needs to be kept beside the other.
-`dscreg --version` shows the release and source commit; see
+`fleetcfg --version` shows the release and source commit; see
 [the CLI guide](cli.md) for remote connection and credential setup.
-The CLI needs no local DSC, `dscd`, sync daemon or running Registry server.
+The CLI needs no local DSC, `dscd`, sync daemon or running Fleet Config server.
 
 ### Linux DEB/RPM
 
-Install with `sudo apt install ./dscregd_X.Y.Z_amd64.deb` or
-`sudo dnf install ./dscregd-X.Y.Z-1.x86_64.rpm` (use `arm64` / `aarch64` for
-ARM64). Packages install `/usr/bin/dscregd` and `/usr/bin/dscreg` (on `PATH`), a systemd unit referencing the daemon
-path, docs under `/usr/share/doc/dscregd`, and the license. They create a
-non-login `dscregd` account and private `/etc/dscregd`, `/var/lib/dscregd` and
-`/var/lib/dscregd/reports` directories when absent; existing ownership and modes
+Install with `sudo apt install ./fleetcfgd_X.Y.Z_amd64.deb` or
+`sudo dnf install ./fleetcfgd-X.Y.Z-1.x86_64.rpm` (use `arm64` / `aarch64` for
+ARM64). Packages install `/usr/bin/fleetcfgd` and `/usr/bin/fleetcfg` (on `PATH`), a systemd unit referencing the daemon
+path, docs under `/usr/share/doc/fleetcfgd`, and the license. They create a
+non-login `fleetcfgd` account and private `/etc/fleetcfgd`, `/var/lib/fleetcfgd` and
+`/var/lib/fleetcfgd/reports` directories when absent; existing ownership and modes
 are not changed.
 
 The service is **not enabled or started on first installation**. Copy
-`/usr/share/doc/dscregd/config.example.json` to `/etc/dscregd/config.json`,
+`/usr/share/doc/fleetcfgd/config.example.json` to `/etc/fleetcfgd/config.json`,
 restrict it to the service account (mode `0600`), and review it. The example
 binds ordinary HTTP on loopback. HTTP also supports other listening interfaces;
 configure native TLS or a reverse proxy if HTTPS is desired. Bootstrap privately as
-`dscregd` using `/usr/bin/dscregd bootstrap -config /etc/dscregd/config.json`,
-then `sudo systemctl enable --now dscregd`. Do not reinstall the manual unit
+`fleetcfgd` using `/usr/bin/fleetcfgd bootstrap -config /etc/fleetcfgd/config.json`,
+then `sudo systemctl enable --now fleetcfgd`. Do not reinstall the manual unit
 over the packaged unit.
 
 Upgrades try to restart an already running service, respecting an
@@ -121,27 +121,27 @@ and removal in Fedora without systemd, not RPM systemd lifecycle.
 ### Windows MSI and native service
 
 Use an elevated terminal to install:
-`msiexec.exe /i dscregd-vX.Y.Z-windows-amd64.msi`.
-The MSI installs both `dscregd.exe` and `dscreg.exe` to `%ProgramFiles%\dscregd`
+`msiexec.exe /i fleetcfgd-vX.Y.Z-windows-amd64.msi`.
+The MSI installs both `fleetcfgd.exe` and `fleetcfg.exe` to `%ProgramFiles%\fleetcfgd`
 and adds that directory to the machine `PATH` (open a new terminal after install).
 Only the daemon registers a **manual-start**
-`dscregd` service running as `NT AUTHORITY\LocalService`, and creates protected
-`%ProgramData%\dscregd` and `reports` directories. Only SYSTEM, Administrators
+`fleetcfgd` service running as `NT AUTHORITY\LocalService`, and creates protected
+`%ProgramData%\fleetcfgd` and `reports` directories. Only SYSTEM, Administrators
 and LocalService receive access to this data tree. It does not install active
 configuration, start the service or provision credentials.
 
-Copy `%ProgramFiles%\dscregd\config.example.json` to
-`%ProgramData%\dscregd\config.json` in an elevated terminal. Database/report
+Copy `%ProgramFiles%\fleetcfgd\config.example.json` to
+`%ProgramData%\fleetcfgd\config.json` in an elevated terminal. Database/report
 paths in this example resolve relative to that configuration file, not SCM's
 working directory. Configure a TLS edge or native TLS first and grant
 LocalService access to any separately stored TLS private key. Run
-`& "$env:ProgramFiles\dscregd\dscregd.exe" bootstrap -config "$env:ProgramData\dscregd\config.json"`
-privately and protect its one-time output; then `Start-Service dscregd`.
+`& "$env:ProgramFiles\fleetcfgd\fleetcfgd.exe" bootstrap -config "$env:ProgramData\fleetcfgd\config.json"`
+privately and protect its one-time output; then `Start-Service fleetcfgd`.
 After confirming readiness, operators may choose automatic startup with
-`Set-Service dscregd -StartupType Automatic`.
+`Set-Service fleetcfgd -StartupType Automatic`.
 
 SCM stop/shutdown requests use the same bounded HTTP drain as console shutdown.
-Service logs go to the Windows Application event log under source `dscregd`;
+Service logs go to the Windows Application event log under source `fleetcfgd`;
 console invocations still log to stderr. No secrets or request bodies are added
 to logs. The CLI is never a service. The ZIP contains the same daemon, CLI and docs but **does not register a
 service**, event source or data ACLs; use the MSI for native service installation.
@@ -194,14 +194,14 @@ anything to a server.
 
 ### Images and publication
 
-Published stable releases provide `ghcr.io/bpoe/dsc-registry` for `linux/amd64`
+Published stable releases provide `ghcr.io/bpoe/fleetcfg` for `linux/amd64`
 and `linux/arm64`. The multi-platform manifest lets Docker select the native
 architecture. Each release publishes only its exact `vX.Y.Z` tag, for example
-`ghcr.io/bpoe/dsc-registry:v0.1.0`. There are no unprefixed, minor-version or
+`ghcr.io/bpoe/fleetcfg:v0.1.0`. There are no unprefixed, minor-version or
 `latest` aliases. Drafts, prereleases and pull requests do not publish images.
 
 The Dockerfile **does not compile Go or download application dependencies**.
-It copies `bin/dscregd` from the existing Linux release archives. Package
+It copies `bin/fleetcfgd` from the existing Linux release archives. Package
 lifecycle tests remain responsible for binary validation. Container CI
 downloads those same-run artifacts, builds each image on its native runner,
 and checks `/health/ready` using the default command and a mounted
@@ -222,22 +222,22 @@ visibility to public in GitHub package settings to allow anonymous pulls.
 If the package already exists, ensure this repository has Actions write
 access. Do not put registry credentials into the image or Compose file.
 
-The publishing job summary reports `ghcr.io/bpoe/dsc-registry@sha256:...`
+The publishing job summary reports `ghcr.io/bpoe/fleetcfg@sha256:...`
 for that multi-platform index. A failed publication can
 be retried by rerunning the failed workflow; it still uses that release's
 assets, not a recent CI run. Never move a release tag or replace its assets.
 
-Use a reviewed version such as `ghcr.io/bpoe/dsc-registry:v0.1.0` to select a
+Use a reviewed version such as `ghcr.io/bpoe/fleetcfg:v0.1.0` to select a
 release. For an immutable deployment, use the **index digest** from the job
 summary as the Compose `image`, for example
-`ghcr.io/bpoe/dsc-registry@sha256:<index-digest>`. Version tags can be republished
+`ghcr.io/bpoe/fleetcfg@sha256:<index-digest>`. Version tags can be republished
 by workflow retries; digest pinning is stronger.
 
 ### Single-instance homelab Compose
 
 The runtime uses a digest-pinned Alpine image with bundled CA roots,
 port 8080, and UID/GID `65532:65532`, not root. Its default command is
-`dscregd -config /etc/dscregd/config.json`. Mount a readable configuration at
+`fleetcfgd -config /etc/fleetcfgd/config.json`. Mount a readable configuration at
 that path; omitting native TLS settings selects HTTP and logs one startup
 warning. The image does not ship an active configuration. Without a mounted
 configuration, startup fails rather than exposing an unconfigured service.
@@ -249,16 +249,16 @@ TLS reverse proxy on the same host. Save this as `compose.yml` in a private
 operator directory, **not** in the source checkout:
 
 ```yaml
-name: dscregistry
+name: fleetcfg
 services:
-  registry:
-    image: ghcr.io/bpoe/dsc-registry:v0.1.0
+  fleetcfg:
+    image: ghcr.io/bpoe/fleetcfg:v0.1.0
     user: "65532:65532"
     read_only: true
     tmpfs:
       - /tmp:rw,noexec,nosuid,size=16m,mode=1777
     volumes:
-      - ./config.json:/etc/dscregd/config.json:ro
+      - ./config.json:/etc/fleetcfgd/config.json:ro
       - ./data:/data
       - ./reports:/reports
     ports:
@@ -288,7 +288,7 @@ sudo chown root:65532 config.json
 sudo chmod 0640 config.json
 docker compose pull
 # Run privately and capture the one-time key in a secret manager, not logs.
-docker compose run --rm --no-deps registry bootstrap -config /etc/dscregd/config.json
+docker compose run --rm --no-deps fleetcfg bootstrap -config /etc/fleetcfgd/config.json
 docker compose up -d
 curl --fail --max-time 5 http://127.0.0.1:8080/health/ready
 ```
@@ -330,13 +330,13 @@ chosen architecture, then assemble the image:
 
 ```sh
 mkdir -p dist/container/amd64
-install -m 0755 /path/to/existing/bin/dscregd dist/container/amd64/dscregd
-docker build --platform linux/amd64 -t dscregd:local .
+install -m 0755 /path/to/existing/bin/fleetcfgd dist/container/amd64/fleetcfgd
+docker build --platform linux/amd64 -t fleetcfgd:local .
 ```
 
-For ARM64 use `dist/container/arm64/dscregd` and `--platform linux/arm64`.
+For ARM64 use `dist/container/arm64/fleetcfgd` and `--platform linux/arm64`.
 For a release binary, first verify and extract the archive as described in
-[release packages](#release-packages), then stage its `bin/dscregd` above.
+[release packages](#release-packages), then stage its `bin/fleetcfgd` above.
 Only the two exact staged binary paths are allowed by `.dockerignore`; even
 other files under `dist` are excluded. Generated executables stay gitignored.
 Docker does not build source. For local source testing, build once outside
@@ -359,9 +359,9 @@ and normal read/write rights for runtime. Example protected configuration:
   "listenAddress": "10.0.0.10:8080",
   "database": {
     "engine": "postgres",
-    "dsn": "host=db.example port=5432 dbname=registry user=registry sslmode=verify-full sslrootcert=/etc/dscregd/db-ca.pem passfile=/etc/dscregd/pgpass"
+    "dsn": "host=db.example port=5432 dbname=registry user=registry sslmode=verify-full sslrootcert=/etc/fleetcfgd/db-ca.pem passfile=/etc/fleetcfgd/pgpass"
   },
-  "reportRoot": "/var/lib/dscregd/reports"
+  "reportRoot": "/var/lib/fleetcfgd/reports"
 }
 ```
 
@@ -418,7 +418,7 @@ client, server, mount options and security model, not only a local directory.
 An illustrative operator-managed Linux mount is:
 
 ```fstab
-nfs.example:/registry /var/lib/dscregd/reports nfs4 rw,hard,_netdev,nosuid,nodev,noexec,vers=4.1 0 0
+nfs.example:/registry /var/lib/fleetcfgd/reports nfs4 rw,hard,_netdev,nosuid,nodev,noexec,vers=4.1 0 0
 ```
 
 Do not mount anything as part of the demo script. Configure boot dependencies so
@@ -427,12 +427,12 @@ For that exact mountpoint add a systemd drop-in:
 
 ```ini
 [Unit]
-RequiresMountsFor=/var/lib/dscregd/reports
+RequiresMountsFor=/var/lib/fleetcfgd/reports
 [Service]
-ExecStartPre=/usr/bin/mountpoint -q /var/lib/dscregd/reports
+ExecStartPre=/usr/bin/mountpoint -q /var/lib/fleetcfgd/reports
 ```
 
-Also confirm `findmnt -T /var/lib/dscregd/reports -o FSTYPE,SOURCE,OPTIONS`
+Also confirm `findmnt -T /var/lib/fleetcfgd/reports -o FSTYPE,SOURCE,OPTIONS`
 shows the intended `nfs`/`nfs4` export, not a local bind mount. Do not print
 this path/source in routine service logs. Container bind mounts must originate
 on that verified host mount. Match platform SELinux/AppArmor labels without
@@ -467,7 +467,7 @@ still be in flight. [Offline orphan cleanup](../README.md#bounded-offline-orphan
 
 ## HTTP, HTTPS and health
 
-`dscregd` serves HTTP unless both `tls.certFile` and `tls.keyFile` are configured,
+`fleetcfgd` serves HTTP unless both `tls.certFile` and `tls.keyFile` are configured,
 which selects native HTTPS. HTTP is fully supported on loopback, non-loopback,
 wildcard and hostname listen addresses, without opt-in flags, special settings,
 proxy assertions or operator confirmation. The default is `127.0.0.1:8080`;
@@ -509,7 +509,7 @@ A complete single-node SQLite configuration, saved as `config.json`:
 ```
 
 Create the database parent and report root, install the PEM files, then run
-`dscregd -config config.json` (Windows: `.\dscregd.exe -config .\config.json`).
+`fleetcfgd -config config.json` (Windows: `.\fleetcfgd.exe -config .\config.json`).
 All relative paths shown here are relative to the configuration file directory;
 absolute TLS paths remain unchanged. For remote clients, replace the loopback
 listen address with the intended local interface or hostname and configure firewall
@@ -543,7 +543,7 @@ stores, issue/renew certificates, support encrypted-key passphrases, hot reload
 files, or require client certificates.
 
 For replacement, install a valid matching certificate/key pair with the same
-protected permissions and **restart `dscregd`**. The running process keeps its
+protected permissions and **restart `fleetcfgd`**. The running process keeps its
 loaded certificate until restart. Plan expiry monitoring/renewal externally;
 drain and restart replicas individually when available. Normal timeouts,
 readiness checks and graceful shutdown apply unchanged.
@@ -565,7 +565,7 @@ create a dedicated test directory, and restrict its ACL **before writing keys**:
 
 ```powershell
 $ErrorActionPreference = 'Stop'
-go build -o dscregd.exe .\cmd\dscregd
+go build -o fleetcfgd.exe .\cmd\fleetcfgd
 if ($LASTEXITCODE -ne 0) { throw 'Build failed' }
 $demo = Join-Path $PWD 'native-https-demo'
 New-Item -ItemType Directory -Path $demo | Out-Null # Use a new directory
@@ -599,7 +599,7 @@ Import-Certificate -FilePath "$demo\certs\localhost.cer" `
     reportRoot = 'data/reports'
 } | ConvertTo-Json -Depth 3 | Set-Content "$demo\config.json" -Encoding utf8NoBOM
 
-.\dscregd.exe -config "$demo\config.json"
+.\fleetcfgd.exe -config "$demo\config.json"
 ```
 
 Approve the Windows trust prompt only for the certificate just generated.
@@ -632,7 +632,7 @@ issuance/renewal, load balancing, request limits and edge policy. Native HTTPS
 does not replace those operational capabilities; the existing Nginx/Docker demo
 continues using external termination unchanged.
 
-A reverse proxy or load balancer may terminate HTTPS while `dscregd` listens on
+A reverse proxy or load balancer may terminate HTTPS while `fleetcfgd` listens on
 ordinary HTTP; no special server configuration is needed. For that deployment,
 terminate TLS 1.2+ with a trusted certificate, preserve
 Authorization/ETag/If-None-Match/Cache-Control/Vary, disable shared caching,
@@ -711,7 +711,7 @@ are an external operator responsibility.
 2. In a private backup directory (mode `0700`, `umask 077`), save the binary
    version, config, trusted certificates/password files and storage metadata.
    Encrypt/restrict the backup because DB digests and full reports are sensitive.
-3. SQLite: with writers stopped, use `sqlite3 /var/lib/dscregd/registry.db
+3. SQLite: with writers stopped, use `sqlite3 /var/lib/fleetcfgd/registry.db
    ".backup '/protected/backup/registry.db'"`. This incorporates any residual
    WAL into a self-contained database; do not copy only the DB from a live
    WAL installation. Check `PRAGMA integrity_check;` on the backup returns `ok`.
@@ -720,7 +720,7 @@ are an external operator responsibility.
    user=registry sslmode=verify-full'`. Check its exit status; do not log dump
    contents. This requires an operator-installed SQLite/PostgreSQL client.
 4. While APIs remain stopped, archive/snapshot the full report root with
-   ownership/permissions preserved (`tar -C /var/lib/dscregd/reports -cpf
+   ownership/permissions preserved (`tar -C /var/lib/fleetcfgd/reports -cpf
    /protected/backup/reports.tar .`). Record protected checksums and pairing
    identifiers. Verify the archive is readable and each SQL `report_path`
    has its referenced regular file in the archive. Paths are relative UUID
@@ -750,12 +750,12 @@ failure are not repaired by API replicas; define and measure your own RPO/RTO.
 
 ## Structured observability
 
-`dscregd` uses the OpenTelemetry Go SDK with
+`fleetcfgd` uses the OpenTelemetry Go SDK with
 [`otelhttp`](https://pkg.go.dev/go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp),
 [`XSAM/otelsql`](https://pkg.go.dev/github.com/XSAM/otelsql), the official
 [Go runtime instrumentation](https://pkg.go.dev/go.opentelemetry.io/contrib/instrumentation/runtime),
 and [`autoexport`](https://pkg.go.dev/go.opentelemetry.io/contrib/exporters/autoexport).
-`cmd/dscregd` initializes providers once before constructing dependencies.
+`cmd/fleetcfgd` initializes providers once before constructing dependencies.
 HTTP owns standard request instrumentation, SQL owns driver instrumentation,
 services measure report workflows, and reportstore measures confined file I/O.
 There is no metrics endpoint, Collector, cloud SDK, or new configuration file
@@ -765,13 +765,13 @@ section in the server. SQLite and PostgreSQL use the same instrumentation.
 
 With no exporter selection or OTLP endpoint, startup needs no telemetry backend
 and does not contact localhost:4317/4318. Resource attributes or sampling settings
-alone do not enable exporting. Bootstrap, `-version`, and `dscreg` do not initialize
+alone do not enable exporting. Bootstrap, `-version`, and `fleetcfg` do not initialize
 exporters, even if the server's telemetry environment is present.
 
 For a Collector reachable as `otel-collector` on your container network:
 
 ```sh
-export OTEL_SERVICE_NAME=dscregd
+export OTEL_SERVICE_NAME=fleetcfgd
 export OTEL_TRACES_EXPORTER=otlp
 export OTEL_METRICS_EXPORTER=otlp
 export OTEL_LOGS_EXPORTER=otlp
@@ -779,7 +779,7 @@ export OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
 export OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318
 export OTEL_TRACES_SAMPLER=parentbased_traceidratio
 export OTEL_TRACES_SAMPLER_ARG=0.01
-./dscregd -config /etc/dscregd/settings.json
+./fleetcfgd -config /etc/fleetcfgd/settings.json
 ```
 
 The Collector must enable OTLP HTTP reception and traces, metrics, and logs pipelines. For
@@ -797,7 +797,7 @@ variables in the deployment environment and inject the authorization header
 through your deployment's secret mechanism.
 
 ```dotenv
-OTEL_SERVICE_NAME=dscregd
+OTEL_SERVICE_NAME=fleetcfgd
 OTEL_TRACES_EXPORTER=otlp
 OTEL_METRICS_EXPORTER=otlp
 OTEL_LOGS_EXPORTER=otlp
@@ -809,7 +809,7 @@ OTEL_EXPORTER_OTLP_HEADERS=Authorization=Basic%20<base64-instance-id-and-token>
 Windows PowerShell uses the same variables, for example:
 
 ```powershell
-$env:OTEL_SERVICE_NAME = 'dscregd'
+$env:OTEL_SERVICE_NAME = 'fleetcfgd'
 $env:OTEL_TRACES_EXPORTER = 'otlp'
 $env:OTEL_METRICS_EXPORTER = 'otlp'
 $env:OTEL_LOGS_EXPORTER = 'otlp'
@@ -817,7 +817,7 @@ $env:OTEL_EXPORTER_OTLP_PROTOCOL = 'http/protobuf'
 $env:OTEL_EXPORTER_OTLP_ENDPOINT = 'http://localhost:4318'
 $env:OTEL_TRACES_SAMPLER = 'parentbased_traceidratio'
 $env:OTEL_TRACES_SAMPLER_ARG = '0.01'
-.\dscregd.exe -config C:\ProgramData\dscregd\settings.json
+.\fleetcfgd.exe -config C:\ProgramData\fleetcfgd\settings.json
 ```
 
 Set variables in the service/container environment for deployed services; a
@@ -827,7 +827,7 @@ Supported settings:
 
 | Variable | Behavior |
 | --- | --- |
-| `OTEL_SERVICE_NAME` | Default `dscregd`; overrides `service.name` in resource attributes. |
+| `OTEL_SERVICE_NAME` | Default `fleetcfgd`; overrides `service.name` in resource attributes. |
 | `OTEL_RESOURCE_ATTRIBUTES` | Comma-separated `key=value` pairs, e.g. `deployment.environment.name=production,service.instance.id=replica-1`; percent-encode reserved characters. Include a stable replica identity when aggregating multiple servers. Never put credentials or report data here. |
 | `service.version` | Defaults to the existing server build version (`dev` for development); may be overridden in resource attributes. |
 | `OTEL_TRACES_EXPORTER`, `OTEL_METRICS_EXPORTER`, `OTEL_LOGS_EXPORTER` | `otlp`, `none`, or `console` (local debugging to stdout). Unset signals are enabled by a common or corresponding signal-specific endpoint; otherwise disabled. Explicit `otlp` without an endpoint deliberately uses that exporter's localhost default. `none` overrides endpoints. Multiple comma-separated exporters and `prometheus` are rejected. |
@@ -872,10 +872,10 @@ such as `/v1/machines/{id}`; span names include the method, e.g.
 `POST /v1/agent/reports`. Tests verify Go ServeMux `Request.Pattern` handling,
 including HEAD, unmatched routes, and authorization failures. Raw paths are
 suppressed at span creation, and completed span paths are replaced by templates.
-Search sampled spans by `dscreg.machine.id` to follow operations for one machine.
-Relevant spans also carry `dscreg.machine.name`, `dscreg.configuration.name`, or
-`dscreg.report.id` as those values become available. Report storage read and
-write spans include the relative file key as `dscreg.report.path`.
+Search sampled spans by `fleetcfg.machine.id` to follow operations for one machine.
+Relevant spans also carry `fleetcfg.machine.name`, `fleetcfg.configuration.name`, or
+`fleetcfg.report.id` as those values become available. Report storage read and
+write spans include the relative file key as `fleetcfg.report.path`.
 No identifiers or raw URLs become metric dimensions.
 
 The selected otelhttp release does **not** expose
@@ -887,7 +887,7 @@ bound trace volume, including probes; no filter discards their useful metrics.
 
 `otelsql` emits `db.client.operation.duration` (histogram, seconds), with
 `db.system.name=sqlite|postgresql` and `error.type` on failures. Database
-attributes and metrics are otherwise supplied by otelsql; Registry does not
+attributes and metrics are otherwise supplied by otelsql; Fleet Config does not
 assign driver method names to `db.operation.name` or parse SQL to infer commands.
 Query text, SQL parameters, SQL comments, and DSNs are not exported. Raw driver exception
 events are disabled because error messages can disclose SQL values; failed SQL
@@ -922,7 +922,7 @@ The official runtime instrumentation provides `go.memory.used`,
 `go.schedule.duration` through the same periodic reader. Runtime reads are
 cached for at least 15 seconds. The current stable library exposes GC goal and
 configuration; legacy GC pause/count instruments require its deprecated runtime
-mode, which is not enabled by DSC Registry because it also duplicates memory and
+mode, which is not enabled by Fleet Config because it also duplicates memory and
 goroutine signals. There is no custom runtime, CPU, or host polling.
 
 ### Report and cleanup metrics
@@ -933,15 +933,15 @@ including the default 16 MiB maximum, with an overflow bucket above that.
 
 | Name | Type / unit | Attributes and recording boundary |
 | --- | --- | --- |
-| `dscreg.report.ingest.duration` | Float64Histogram / `s` | Exactly once on return from `Service.PublishReport`, including parse/validation, hashing, all retries, file I/O, SQL publication, and notification admission. Background file deletion is excluded. `dscreg.report.ingest.outcome=created\|duplicate\|failed`. Both database `MutationCreated` and `MutationUpdated` are `created` (a new accepted report); `MutationUnchanged` is `duplicate`; any returned error is `failed`. A valid DSC execution failure can still be a successfully created ingestion. |
-| `dscreg.report.size` | Int64Histogram / `By` | Once after successful parsing, using `len(upload.Result)`: exact original result envelope bytes, excluding upload wrapper and HTTP overhead. Includes duplicates/conflicts and subsequent storage/database failures. No attributes. |
-| `dscreg.report.publish.duration` | Float64Histogram / `s` | Once per parsed attempt entering database publication: the sum of metadata transactions, legacy digest rechecks, and any enqueue of an unused candidate. It includes connection and lock waits. Hashing, report filesystem I/O and background cleanup are excluded. No attributes. |
-| `dscreg.report.storage.operation.duration` | Float64Histogram / `s` | Once per attempted filesystem operation. `dscreg.storage.operation=open\|write\|sync\|close\|stat\|read\|delete`; failures add bounded `error.type=canceled\|timeout\|not_found\|permission_denied\|already_exists\|short_write\|other`. Write measures OpenFile, Write (including short-write detection), Sync, and Close individually. Read measures open, the existing `file.Stat()` call as `stat`, bounded reading as `read`, and close. Stat timing/classification reflects the syscall itself; subsequent regular-file/size validation remains in the parent span, and a rejected read records no `read` operation. Delete measures the actual remove syscall, including cleanup. No measurements for calls skipped after earlier failures/cancellation/path rejection. Startup/health probes are excluded. |
-| `dscreg.report.publish.retries` | Int64Counter | Publication rechecks after legacy file verification. No attributes. |
-| `dscreg.report.cleanup.attempts` | Int64Counter | File deletion attempts with `dscreg.report.cleanup.outcome=success\|failure`. Missing files count as successes. |
-| `dscreg.report.cleanup.duration` | Float64Histogram / `s` | Wall time to claim and process a nonempty batch, including filesystem I/O and acknowledgement. No attributes. |
-| `dscreg.report.cleanup.pending` | Int64Gauge | Outstanding records, including claimed or deferred work. Each replica reports the shared database value. Use the maximum across replicas for one database. |
-| `dscreg.report.cleanup.oldest.age` | Float64Gauge / `s` | Age of the oldest outstanding record, or zero when the outbox is empty. Use the maximum across replicas for one database. |
+| `fleetcfg.report.ingest.duration` | Float64Histogram / `s` | Exactly once on return from `Service.PublishReport`, including parse/validation, hashing, all retries, file I/O, SQL publication, and notification admission. Background file deletion is excluded. `fleetcfg.report.ingest.outcome=created\|duplicate\|failed`. Both database `MutationCreated` and `MutationUpdated` are `created` (a new accepted report); `MutationUnchanged` is `duplicate`; any returned error is `failed`. A valid DSC execution failure can still be a successfully created ingestion. |
+| `fleetcfg.report.size` | Int64Histogram / `By` | Once after successful parsing, using `len(upload.Result)`: exact original result envelope bytes, excluding upload wrapper and HTTP overhead. Includes duplicates/conflicts and subsequent storage/database failures. No attributes. |
+| `fleetcfg.report.publish.duration` | Float64Histogram / `s` | Once per parsed attempt entering database publication: the sum of metadata transactions, legacy digest rechecks, and any enqueue of an unused candidate. It includes connection and lock waits. Hashing, report filesystem I/O and background cleanup are excluded. No attributes. |
+| `fleetcfg.report.storage.operation.duration` | Float64Histogram / `s` | Once per attempted filesystem operation. `fleetcfg.storage.operation=open\|write\|sync\|close\|stat\|read\|delete`; failures add bounded `error.type=canceled\|timeout\|not_found\|permission_denied\|already_exists\|short_write\|other`. Write measures OpenFile, Write (including short-write detection), Sync, and Close individually. Read measures open, the existing `file.Stat()` call as `stat`, bounded reading as `read`, and close. Stat timing/classification reflects the syscall itself; subsequent regular-file/size validation remains in the parent span, and a rejected read records no `read` operation. Delete measures the actual remove syscall, including cleanup. No measurements for calls skipped after earlier failures/cancellation/path rejection. Startup/health probes are excluded. |
+| `fleetcfg.report.publish.retries` | Int64Counter | Publication rechecks after legacy file verification. No attributes. |
+| `fleetcfg.report.cleanup.attempts` | Int64Counter | File deletion attempts with `fleetcfg.report.cleanup.outcome=success\|failure`. Missing files count as successes. |
+| `fleetcfg.report.cleanup.duration` | Float64Histogram / `s` | Wall time to claim and process a nonempty batch, including filesystem I/O and acknowledgement. No attributes. |
+| `fleetcfg.report.cleanup.pending` | Int64Gauge | Outstanding records, including claimed or deferred work. Each replica reports the shared database value. Use the maximum across replicas for one database. |
+| `fleetcfg.report.cleanup.oldest.age` | Float64Gauge / `s` | Age of the oldest outstanding record, or zero when the outbox is empty. Use the maximum across replicas for one database. |
 
 Storage measurements include time blocked inside the actual system calls.
 A missing-file delete counts as successful. Genuine removal failures carry a
@@ -1009,7 +1009,7 @@ UUIDs, configuration names, or arbitrary error messages as metric dimensions.
 Exporter diagnostic warnings are redacted; there is no per-report export call.
 Azure Monitor/container resource metrics, Azure Files service metrics, PostgreSQL
 server metrics, and NFS kernel metrics are collected externally, not by DSC
-Registry. Observability does not constitute an Azure Files/NFS capacity test.
+Fleet Config. Observability does not constitute an Azure Files/NFS capacity test.
 
 Alert on sustained non-health 5xx, commit/begin errors, increased ingestion or
 filesystem duration/failure counts, pool waits, and replica availability. Use
@@ -1025,7 +1025,7 @@ database and local report storage to compare service throughput and pool wait.
 go test ./internal/service -run '^$' -bench 'BenchmarkReportReplacement/postgres' -cpu 16 -count 3
 ```
 
-Set `DSCREGISTRY_TEST_POSTGRES_DSN` for this benchmark. For production tail
+Set `FLEETCFG_TEST_POSTGRES_DSN` for this benchmark. For production tail
 latency, repeat the mixed 50,000-machine HTTP workload with identical request
 mix, report sizes, pool limits, tracing and NFS settings. Compare upload
 P95/P99, DB publication time, pool wait, and cleanup backlog under sustained load.
@@ -1038,7 +1038,7 @@ as above (or explicitly pull the reviewed published image to test).
 From the repository root:
 
 ```sh
-python3 scripts/verify-deployment.py --image dscregd:local
+python3 scripts/verify-deployment.py --image fleetcfgd:local
 ```
 
 This creates a randomly named, isolated Compose project using the supplied
@@ -1065,7 +1065,7 @@ project, allow the invoking non-root UID/GID to create private files there,
 and make the same mount visible to the Linux Docker daemon. Then run:
 
 ```sh
-python3 scripts/verify-deployment.py --image dscregd:local \
+python3 scripts/verify-deployment.py --image fleetcfgd:local \
   --nfs-root /approved/disposable/nfs-directory
 ```
 

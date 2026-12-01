@@ -16,25 +16,25 @@ import (
 	"time"
 
 	"github.com/Azure/go-amqp"
-	"github.com/Bpoe/dsc-registry/internal/config"
+	"github.com/Bpoe/fleetcfg/internal/config"
 	"github.com/google/uuid"
 )
 
 func rabbitSettings(t *testing.T) (config.EventingSettings, string) {
 	t.Helper()
-	endpoint := os.Getenv("DSCREGISTRY_TEST_AMQP_ENDPOINT")
+	endpoint := os.Getenv("FLEETCFG_TEST_AMQP_ENDPOINT")
 	if endpoint == "" {
-		t.Skip("RabbitMQ 4.x integration requires DSCREGISTRY_TEST_AMQP_ENDPOINT and management/credential settings; see docs/eventing.md")
+		t.Skip("RabbitMQ 4.x integration requires FLEETCFG_TEST_AMQP_ENDPOINT and management/credential settings; see docs/eventing.md")
 	}
-	management := os.Getenv("DSCREGISTRY_TEST_AMQP_MANAGEMENT_URL")
-	username := os.Getenv("DSCREGISTRY_TEST_AMQP_USERNAME")
-	if management == "" || username == "" || os.Getenv("DSCREGISTRY_TEST_AMQP_PASSWORD") == "" {
+	management := os.Getenv("FLEETCFG_TEST_AMQP_MANAGEMENT_URL")
+	username := os.Getenv("FLEETCFG_TEST_AMQP_USERNAME")
+	if management == "" || username == "" || os.Getenv("FLEETCFG_TEST_AMQP_PASSWORD") == "" {
 		t.Fatal("RabbitMQ integration requires management URL, username and password")
 	}
 	settings := amqpSettings()
 	settings.Endpoint = endpoint
-	settings.Auth = config.EventingAuth{Type: "plain", Username: username, PasswordEnv: "DSCREGISTRY_TEST_AMQP_PASSWORD"}
-	name := "dscreg-test-" + uuid.NewString()
+	settings.Auth = config.EventingAuth{Type: "plain", Username: username, PasswordEnv: "FLEETCFG_TEST_AMQP_PASSWORD"}
+	name := "fleetcfg-test-" + uuid.NewString()
 	settings.Address = "/queues/" + name
 	queueURL := strings.TrimRight(management, "/") + "/api/queues/%2F/" + url.PathEscape(name)
 	rabbitHTTP(t, settings, http.MethodPut, queueURL, `{"durable":false,"auto_delete":false,"arguments":{}}`)

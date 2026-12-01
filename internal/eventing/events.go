@@ -45,7 +45,7 @@ func newEvent(kind string, data Identifiers) Event {
 		subject = "machines/" + data.MachineID + "/reports/" + data.ReportID
 	}
 	return Event{
-		SpecVersion: "1.0", ID: uuid.NewString(), Source: "dsc-registry",
+		SpecVersion: "1.0", ID: uuid.NewString(), Source: "fleetcfg",
 		Type: kind, Subject: subject, Time: time.Now().UTC(),
 		DataContentType: "application/json", Data: data,
 	}

@@ -6,9 +6,9 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/Bpoe/dsc-registry/internal/apikey"
-	"github.com/Bpoe/dsc-registry/internal/desired"
-	"github.com/Bpoe/dsc-registry/internal/telemetry"
+	"github.com/Bpoe/fleetcfg/internal/apikey"
+	"github.com/Bpoe/fleetcfg/internal/desired"
+	"github.com/Bpoe/fleetcfg/internal/telemetry"
 	"go.opentelemetry.io/otel/trace"
 )
 

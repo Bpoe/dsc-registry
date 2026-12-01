@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Bpoe/dsc-registry/internal/testdb"
-	"github.com/Bpoe/dsc-registry/migrations"
+	"github.com/Bpoe/fleetcfg/internal/testdb"
+	"github.com/Bpoe/fleetcfg/migrations"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgconn"
 	"golang.org/x/text/unicode/norm"

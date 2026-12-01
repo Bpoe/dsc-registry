@@ -12,12 +12,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Bpoe/dsc-registry/internal/apikey"
-	"github.com/Bpoe/dsc-registry/internal/database"
-	"github.com/Bpoe/dsc-registry/internal/desired"
-	"github.com/Bpoe/dsc-registry/internal/reportstore"
-	"github.com/Bpoe/dsc-registry/internal/service"
-	"github.com/Bpoe/dsc-registry/internal/testdb"
+	"github.com/Bpoe/fleetcfg/internal/apikey"
+	"github.com/Bpoe/fleetcfg/internal/database"
+	"github.com/Bpoe/fleetcfg/internal/desired"
+	"github.com/Bpoe/fleetcfg/internal/reportstore"
+	"github.com/Bpoe/fleetcfg/internal/service"
+	"github.com/Bpoe/fleetcfg/internal/testdb"
 	"github.com/google/uuid"
 )
 
@@ -53,7 +53,7 @@ func TestReportPathsHTTPBothEngines(t *testing.T) {
 			name, configuration, parameters string
 		}{
 			{"managed", "managed/docker.json", "managed/docker.parameters.json"},
-			{"dscregsync", "dscregsync/docker.json", "dscregsync/docker.parameters.json"},
+			{"fleetsync", "fleetsync/docker.json", "fleetsync/docker.parameters.json"},
 			{"yaml", "custom/docker.yaml", "custom/docker.parameters.yaml"},
 			{"different-stem", "managed/other.json", "shared/values.json"},
 			{"bare", "docker", "parameters"},

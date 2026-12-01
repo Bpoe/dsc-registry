@@ -31,8 +31,8 @@ class AssetsTest(unittest.TestCase):
             (folder / "SHA256SUMS").write_text("".join(lines), encoding="ascii")
 
     def write_archive(self, path, platform, cli=True, duplicate=False, empty=False, mode=0o755):
-        names = ["dscregd"] + (["dscreg"] if cli else []) + (["dscreg"] if duplicate else [])
-        root = f"dscregd-v1.2.3-{platform}/bin/"
+        names = ["fleetcfgd"] + (["fleetcfg"] if cli else []) + (["fleetcfg"] if duplicate else [])
+        root = f"fleetcfgd-v1.2.3-{platform}/bin/"
         if path.suffix == ".zip":
             with zipfile.ZipFile(path, "w") as archive:
                 for name in names:
@@ -47,21 +47,21 @@ class AssetsTest(unittest.TestCase):
 
     def test_archive_requires_both_executables(self):
         for platform, extension in (("linux-amd64", "tar.gz"), ("windows-amd64", "zip")):
-            path = self.root / platform / f"dscregd-v1.2.3-{platform}.{extension}"
+            path = self.root / platform / f"fleetcfgd-v1.2.3-{platform}.{extension}"
             self.write_archive(path, platform, cli=False)
             with self.subTest(platform=platform), self.assertRaises(ValueError):
                 assets.verify_archive(path, "v1.2.3", platform)
 
     def test_archive_rejects_invalid_executables(self):
         for options in ({"empty": True}, {"mode": 0o644}, {"duplicate": True}):
-            path = self.root / "linux-amd64" / "dscregd-v1.2.3-linux-amd64.tar.gz"
+            path = self.root / "linux-amd64" / "fleetcfgd-v1.2.3-linux-amd64.tar.gz"
             self.write_archive(path, "linux-amd64", **options)
             with self.subTest(options=options), self.assertRaises(ValueError):
                 assets.verify_archive(path, "v1.2.3", "linux-amd64")
 
     def test_valid_checksum_does_not_hide_missing_cli(self):
         folder = self.root / "linux-amd64"
-        path = folder / "dscregd-v1.2.3-linux-amd64.tar.gz"
+        path = folder / "fleetcfgd-v1.2.3-linux-amd64.tar.gz"
         self.write_archive(path, "linux-amd64", cli=False)
         manifest = folder / "SHA256SUMS"
         lines = manifest.read_text(encoding="ascii").splitlines()
@@ -91,20 +91,20 @@ class AssetsTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             assets.verify(self.root, "v1.2.3")
         extra.unlink()
-        (self.root / "windows-amd64" / "dscregd-v1.2.3-windows-amd64.msi").unlink()
+        (self.root / "windows-amd64" / "fleetcfgd-v1.2.3-windows-amd64.msi").unlink()
         with self.assertRaises(ValueError):
             assets.verify(self.root, "v1.2.3")
 
     def test_tampered_payload(self):
-        (self.root / "windows-amd64" / "dscregd-v1.2.3-windows-amd64.zip").write_bytes(b"tampered")
+        (self.root / "windows-amd64" / "fleetcfgd-v1.2.3-windows-amd64.zip").write_bytes(b"tampered")
         with self.assertRaises(ValueError):
             assets.verify(self.root, "v1.2.3")
 
     def test_invalid_manifests(self):
         path = self.root / "linux-amd64" / "SHA256SUMS"
         original = path.read_text()
-        for text in ("", original + original, original.replace("  dscregd", "  ../dscregd"),
-                     original.replace("  ", " "), original.replace("dscregd_", "other_")):
+        for text in ("", original + original, original.replace("  fleetcfgd", "  ../fleetcfgd"),
+                     original.replace("  ", " "), original.replace("fleetcfgd_", "other_")):
             with self.subTest(text=text), self.assertRaises(ValueError):
                 path.write_text(text)
                 assets.verify(self.root, "v1.2.3")

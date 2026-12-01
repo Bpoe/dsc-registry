@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Bpoe/dsc-registry/internal/database"
-	"github.com/Bpoe/dsc-registry/internal/telemetry"
-	"github.com/Bpoe/dsc-registry/internal/testotel"
+	"github.com/Bpoe/fleetcfg/internal/database"
+	"github.com/Bpoe/fleetcfg/internal/telemetry"
+	"github.com/Bpoe/fleetcfg/internal/testotel"
 	"github.com/google/uuid"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/codes"
@@ -301,7 +301,7 @@ func assertResourceAttributes(t *testing.T, span sdktrace.ReadOnlySpan, want ...
 	expected := attribute.NewSet(want...)
 	got := attribute.NewSet(span.Attributes()...)
 	for _, key := range []attribute.Key{
-		"dscreg.machine.id", "dscreg.machine.name", "dscreg.configuration.name", "dscreg.report.id", "dscreg.report.path",
+		"fleetcfg.machine.id", "fleetcfg.machine.name", "fleetcfg.configuration.name", "fleetcfg.report.id", "fleetcfg.report.path",
 	} {
 		wantValue, wantPresent := expected.Value(key)
 		if gotValue, gotPresent := got.Value(key); wantPresent != gotPresent || wantValue != gotValue {
@@ -313,8 +313,8 @@ func assertResourceAttributes(t *testing.T, span sdktrace.ReadOnlySpan, want ...
 func assertMetricResourceIsolation(t *testing.T, metrics map[string]metricdata.Metrics, identifiers ...string) {
 	t.Helper()
 	for _, name := range []string{
-		"http.server.request.duration", "db.client.operation.duration", "dscreg.report.ingest.duration",
-		"dscreg.report.publish.duration", "dscreg.report.storage.operation.duration", "dscreg.report.cleanup.attempts",
+		"http.server.request.duration", "db.client.operation.duration", "fleetcfg.report.ingest.duration",
+		"fleetcfg.report.publish.duration", "fleetcfg.report.storage.operation.duration", "fleetcfg.report.cleanup.attempts",
 	} {
 		if _, ok := metrics[name]; !ok {
 			t.Errorf("missing measurement %q", name)

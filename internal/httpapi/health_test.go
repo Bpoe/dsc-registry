@@ -14,9 +14,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Bpoe/dsc-registry/internal/database"
-	"github.com/Bpoe/dsc-registry/internal/reportstore"
-	"github.com/Bpoe/dsc-registry/internal/service"
+	"github.com/Bpoe/fleetcfg/internal/database"
+	"github.com/Bpoe/fleetcfg/internal/reportstore"
+	"github.com/Bpoe/fleetcfg/internal/service"
 )
 
 func testHandler(t *testing.T) (http.Handler, *sql.DB, *reportstore.Store, *bytes.Buffer) {

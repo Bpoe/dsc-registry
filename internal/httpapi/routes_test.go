@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Bpoe/dsc-registry/internal/database"
-	"github.com/Bpoe/dsc-registry/internal/testdb"
+	"github.com/Bpoe/fleetcfg/internal/database"
+	"github.com/Bpoe/fleetcfg/internal/testdb"
 )
 
 func TestServeMuxRouting(t *testing.T) {

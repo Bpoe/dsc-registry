@@ -1,4 +1,4 @@
-// Package client implements the remote DSC Registry administration transport.
+// Package client implements the remote Fleet Config administration transport.
 package client
 
 import (
@@ -18,7 +18,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Bpoe/dsc-registry/internal/desired"
+	"github.com/Bpoe/fleetcfg/internal/desired"
 )
 
 const maxResponseBytes = 32 << 20

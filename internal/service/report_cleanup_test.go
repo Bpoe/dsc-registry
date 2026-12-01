@@ -10,10 +10,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Bpoe/dsc-registry/internal/database"
-	"github.com/Bpoe/dsc-registry/internal/reportstore"
-	"github.com/Bpoe/dsc-registry/internal/testdb"
-	"github.com/Bpoe/dsc-registry/internal/testotel"
+	"github.com/Bpoe/fleetcfg/internal/database"
+	"github.com/Bpoe/fleetcfg/internal/reportstore"
+	"github.com/Bpoe/fleetcfg/internal/testdb"
+	"github.com/Bpoe/fleetcfg/internal/testotel"
 	"github.com/google/uuid"
 	"go.opentelemetry.io/otel/sdk/metric/metricdata"
 	"go.opentelemetry.io/otel/trace"
@@ -247,21 +247,21 @@ func TestReportCleanupFailureBackoffAndMetricsBothEngines(t *testing.T) {
 		}
 
 		metrics := capture.Collect(t)
-		pending := metrics["dscreg.report.cleanup.pending"].Data.(metricdata.Gauge[int64]).DataPoints[0]
-		oldest := metrics["dscreg.report.cleanup.oldest.age"].Data.(metricdata.Gauge[float64]).DataPoints[0]
+		pending := metrics["fleetcfg.report.cleanup.pending"].Data.(metricdata.Gauge[int64]).DataPoints[0]
+		oldest := metrics["fleetcfg.report.cleanup.oldest.age"].Data.(metricdata.Gauge[float64]).DataPoints[0]
 		if pending.Value != 1 || oldest.Value < 60 || pending.Attributes.Len() != 0 || oldest.Attributes.Len() != 0 {
 			t.Fatal("incorrect backlog metrics", pending, oldest)
 		}
-		points := metrics["dscreg.report.cleanup.attempts"].Data.(metricdata.Sum[int64]).DataPoints
+		points := metrics["fleetcfg.report.cleanup.attempts"].Data.(metricdata.Sum[int64]).DataPoints
 		attempts := make(map[string]int64)
 		for _, dp := range points {
-			outcome, _ := dp.Attributes.Value("dscreg.report.cleanup.outcome")
+			outcome, _ := dp.Attributes.Value("fleetcfg.report.cleanup.outcome")
 			if dp.Attributes.Len() != 1 {
 				t.Fatal("unexpected cleanup metric dimensions", dp.Attributes)
 			}
 			attempts[outcome.AsString()] = dp.Value
 		}
-		duration := metrics["dscreg.report.cleanup.duration"].Data.(metricdata.Histogram[float64]).DataPoints[0]
+		duration := metrics["fleetcfg.report.cleanup.duration"].Data.(metricdata.Histogram[float64]).DataPoints[0]
 		if attempts["success"] != 1 || attempts["failure"] != 1 || duration.Count != 2 {
 			t.Fatal("incorrect cleanup attempt or duration measurements", attempts, duration)
 		}

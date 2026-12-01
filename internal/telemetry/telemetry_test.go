@@ -164,7 +164,7 @@ func TestOTLPExportAndGracefulShutdown(t *testing.T) {
 			t.Setenv("OTEL_EXPORTER_OTLP_ENDPOINT", server.URL+"/otlp")
 			t.Setenv("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf")
 			t.Setenv("OTEL_EXPORTER_OTLP_HEADERS", "authorization=Bearer%20private-token")
-			expectedService := "dscregd"
+			expectedService := "fleetcfgd"
 			if !sampled {
 				expectedService = "environment-service"
 				t.Setenv("OTEL_RESOURCE_ATTRIBUTES", "deployment.environment.name=test,service.name=resource-service")

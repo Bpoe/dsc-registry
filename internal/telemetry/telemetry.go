@@ -62,7 +62,7 @@ func Init(ctx context.Context, version string, logger *slog.Logger) (configuredL
 	// enqueue more OTLP records. Diagnostic errors may contain secrets.
 	otel.SetErrorHandler(otel.ErrorHandlerFunc(func(error) { logger.Warn("telemetry export or collection failed", "reason", "otel_failure") }))
 	res, err := resource.New(ctx,
-		resource.WithAttributes(attribute.String("service.name", "dscregd"), attribute.String("service.version", version)),
+		resource.WithAttributes(attribute.String("service.name", "fleetcfgd"), attribute.String("service.version", version)),
 		resource.WithTelemetrySDK(), resource.WithFromEnv())
 	if err != nil {
 		return logger, shutdown, errors.New("invalid OTEL_RESOURCE_ATTRIBUTES")
@@ -123,7 +123,7 @@ func Init(ctx context.Context, version string, logger *slog.Logger) (configuredL
 			return logger, shutdown, errors.New("cannot initialize OTEL_LOGS_EXPORTER; check OTLP logs settings")
 		}
 		lp = sdklog.NewLoggerProvider(sdklog.WithResource(res), sdklog.WithProcessor(sdklog.NewBatchProcessor(exporter)))
-		bridge := otelslog.NewHandler("dscregd", otelslog.WithLoggerProvider(lp))
+		bridge := otelslog.NewHandler("fleetcfgd", otelslog.WithLoggerProvider(lp))
 		configuredLogger = slog.New(slog.NewMultiHandler(logger.Handler(), bridge))
 	}
 	// Publish globals only after all providers have initialized successfully.

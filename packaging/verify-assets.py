@@ -9,9 +9,9 @@ import zipfile
 
 
 def verify_archive(path, version, platform):
-    root = f"dscregd-{version}-{platform}/bin/"
+    root = f"fleetcfgd-{version}-{platform}/bin/"
     suffix = ".exe" if platform.startswith("windows-") else ""
-    required = {root + name + suffix for name in ("dscregd", "dscreg")}
+    required = {root + name + suffix for name in ("fleetcfgd", "fleetcfg")}
     if suffix:
         with zipfile.ZipFile(path) as archive:
             entries = [entry for entry in archive.infolist() if entry.filename in required]
@@ -38,13 +38,13 @@ def asset_names(version):
     result = {}
     for arch, rpm_arch in (("amd64", "x86_64"), ("arm64", "aarch64")):
         result[f"linux-{arch}"] = {
-            f"dscregd-{version}-linux-{arch}.tar.gz",
-            f"dscregd_{version[1:]}_{arch}.deb",
-            f"dscregd-{version[1:]}-1.{rpm_arch}.rpm",
+            f"fleetcfgd-{version}-linux-{arch}.tar.gz",
+            f"fleetcfgd_{version[1:]}_{arch}.deb",
+            f"fleetcfgd-{version[1:]}-1.{rpm_arch}.rpm",
         }
     result["windows-amd64"] = {
-        f"dscregd-{version}-windows-amd64.zip",
-        f"dscregd-{version}-windows-amd64.msi",
+        f"fleetcfgd-{version}-windows-amd64.zip",
+        f"fleetcfgd-{version}-windows-amd64.msi",
     }
     return result
 

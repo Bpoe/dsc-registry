@@ -6,7 +6,7 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/Bpoe/dsc-registry/internal/cli"
+	"github.com/Bpoe/fleetcfg/internal/cli"
 )
 
 var (

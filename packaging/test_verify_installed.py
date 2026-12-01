@@ -22,7 +22,7 @@ class InstalledBinariesTest(unittest.TestCase):
     def fixture(self, windows=False):
         suffix = ".exe" if windows else ""
         archive_path = self.root / ("release.zip" if windows else "release.tar.gz")
-        payloads = {f"dscregd{suffix}": b"server", f"dscreg{suffix}": b"cli"}
+        payloads = {f"fleetcfgd{suffix}": b"server", f"fleetcfg{suffix}": b"cli"}
         for name, content in payloads.items():
             (self.root / name).write_bytes(content)
         if windows:
@@ -35,7 +35,7 @@ class InstalledBinariesTest(unittest.TestCase):
                     entry = tarfile.TarInfo("release/bin/" + name)
                     entry.size = len(content)
                     archive.addfile(entry, io.BytesIO(content))
-        return self.root / f"dscregd{suffix}", archive_path
+        return self.root / f"fleetcfgd{suffix}", archive_path
 
     @staticmethod
     def version(command, **kwargs):
@@ -50,27 +50,27 @@ class InstalledBinariesTest(unittest.TestCase):
                 installed.verify_binaries(binary, archive, "v1.2.3", "commit")
                 self.assertEqual(version.call_count, 2)
                 self.assertEqual(help_command.call_args.args[0],
-                                 [str(binary.with_name("dscreg" + binary.suffix)), "--help"])
+                                 [str(binary.with_name("fleetcfg" + binary.suffix)), "--help"])
                 self.assertTrue(help_command.call_args.kwargs["check"])
 
     def test_tampered_cli(self):
         binary, archive = self.fixture()
-        binary.with_name("dscreg").write_bytes(b"tampered")
+        binary.with_name("fleetcfg").write_bytes(b"tampered")
         with mock.patch.object(subprocess, "check_output", side_effect=self.version), \
-                self.assertRaisesRegex(RuntimeError, "archived dscreg binaries differ"):
+                self.assertRaisesRegex(RuntimeError, "archived fleetcfg binaries differ"):
             installed.verify_binaries(binary, archive, "v1.2.3", "commit")
 
     def test_cli_version_mismatch(self):
         binary, archive = self.fixture()
         with mock.patch.object(subprocess, "check_output",
-                               side_effect=["dscregd v1.2.3 (commit)", "dscreg dev (unknown)"]), \
-                self.assertRaisesRegex(RuntimeError, "dscreg version/commit mismatch"):
+                               side_effect=["fleetcfgd v1.2.3 (commit)", "fleetcfg dev (unknown)"]), \
+                self.assertRaisesRegex(RuntimeError, "fleetcfg version/commit mismatch"):
             installed.verify_binaries(binary, archive, "v1.2.3", "commit")
 
     def test_cli_help_failure(self):
         binary, archive = self.fixture()
         with mock.patch.object(subprocess, "check_output", side_effect=self.version), \
-                mock.patch.object(subprocess, "run", side_effect=subprocess.CalledProcessError(1, "dscreg")), \
+                mock.patch.object(subprocess, "run", side_effect=subprocess.CalledProcessError(1, "fleetcfg")), \
                 self.assertRaises(subprocess.CalledProcessError):
             installed.verify_binaries(binary, archive, "v1.2.3", "commit")
 

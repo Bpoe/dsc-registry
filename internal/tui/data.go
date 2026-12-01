@@ -1,4 +1,4 @@
-// Package tui provides the Registry administration browser using standard tview widgets.
+// Package tui provides the Fleet Config administration browser using standard tview widgets.
 package tui
 
 import (
@@ -11,8 +11,8 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/Bpoe/dsc-registry/internal/clidoc"
-	"github.com/Bpoe/dsc-registry/internal/client"
+	"github.com/Bpoe/fleetcfg/internal/clidoc"
+	"github.com/Bpoe/fleetcfg/internal/client"
 )
 
 type object = map[string]any
@@ -97,7 +97,7 @@ func get(ctx context.Context, c *client.Client, path string) (object, error) {
 	d.UseNumber()
 	var o object
 	if err := d.Decode(&o); err != nil {
-		return nil, errors.New("invalid Registry response")
+		return nil, errors.New("invalid Fleet Config response")
 	}
 	return o, nil
 }

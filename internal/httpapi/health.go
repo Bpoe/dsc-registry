@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/Bpoe/dsc-registry/internal/service"
+	"github.com/Bpoe/fleetcfg/internal/service"
 	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
@@ -56,7 +56,7 @@ func New(app *service.Service, requestTimeout, pollMaxAge time.Duration, maxRequ
 			args = append(args, "trace_id", sc.TraceID().String(), "span_id", sc.SpanID().String())
 		}
 		logger.InfoContext(r.Context(), "http request", args...)
-	}), "dscregd", otelhttp.WithSpanOptions(trace.WithAttributes(
+	}), "fleetcfgd", otelhttp.WithSpanOptions(trace.WithAttributes(
 		// Suppress raw paths from span creation, including panic/unwind paths.
 		attribute.String("url.path", ""),
 	)))

@@ -4,7 +4,7 @@ import (
 	"database/sql/driver"
 	"errors"
 
-	"github.com/Bpoe/dsc-registry/internal/telemetry"
+	"github.com/Bpoe/fleetcfg/internal/telemetry"
 	"github.com/XSAM/otelsql"
 	"go.opentelemetry.io/otel/attribute"
 )

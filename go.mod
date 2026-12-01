@@ -1,4 +1,4 @@
-module github.com/Bpoe/dsc-registry
+module github.com/Bpoe/fleetcfg
 
 go 1.26.0
 

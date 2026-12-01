@@ -28,7 +28,7 @@ type cliConfig struct {
 }
 
 func (a *app) configurationPath() (string, error) {
-	path := os.Getenv("DSCREG_CONFIG")
+	path := cliEnv("CONFIG")
 	if a.root.PersistentFlags().Changed("config") {
 		path = a.configPath
 	}
@@ -50,7 +50,14 @@ func (a *app) configurationPath() (string, error) {
 			base = filepath.Join(home, ".config")
 		}
 	}
-	return filepath.Join(base, "dscreg", "config.yaml"), nil
+	path = filepath.Join(base, "fleetcfg", "config.yaml")
+	if _, err := os.Lstat(path); errors.Is(err, os.ErrNotExist) {
+		legacy := filepath.Join(base, "dscreg", "config.yaml")
+		if _, err := os.Lstat(legacy); !errors.Is(err, os.ErrNotExist) {
+			return legacy, nil
+		}
+	}
+	return path, nil
 }
 
 func (a *app) loadConfig() (cliConfig, string, error) {
@@ -113,15 +120,15 @@ func (a *app) selectedContext(cfg cliConfig) string {
 	if a.root.PersistentFlags().Changed("context") {
 		return a.contextName
 	}
-	if name := os.Getenv("DSCREG_CONTEXT"); name != "" {
+	if name := cliEnv("CONTEXT"); name != "" {
 		return name
 	}
 	return cfg.CurrentContext
 }
 
 func (a *app) addContexts(root *cobra.Command) {
-	command := &cobra.Command{Use: "config", Short: "Manage local Registry contexts"}
-	command.AddCommand(&cobra.Command{Use: "set-context NAME", Short: "Create or update a server context", Example: "  dscreg config set-context homelab --server https://registry.example.com", Args: cobra.ExactArgs(1), RunE: func(cmd *cobra.Command, args []string) error {
+	command := &cobra.Command{Use: "config", Short: "Manage local Fleet Config contexts"}
+	command.AddCommand(&cobra.Command{Use: "set-context NAME", Short: "Create or update a server context", Example: "  fleetcfg config set-context homelab --server https://fleetcfg.example.com", Args: cobra.ExactArgs(1), RunE: func(cmd *cobra.Command, args []string) error {
 		if strings.TrimSpace(args[0]) != args[0] || args[0] == "" || strings.ContainsAny(args[0], "\r\n\t") {
 			return invalid("invalid context name")
 		}
@@ -227,7 +234,7 @@ func (a *app) addContexts(root *cobra.Command) {
 	root.AddCommand(command)
 	auth := &cobra.Command{Use: "auth", Short: "Manage administrator credentials"}
 	var stdin bool
-	login := &cobra.Command{Use: "login", Short: "Save an administrator key from stdin for the selected context", Example: "  dscreg auth login --api-key-stdin", Args: cobra.NoArgs, RunE: func(cmd *cobra.Command, _ []string) error {
+	login := &cobra.Command{Use: "login", Short: "Save an administrator key from stdin for the selected context", Example: "  fleetcfg auth login --api-key-stdin", Args: cobra.NoArgs, RunE: func(cmd *cobra.Command, _ []string) error {
 		if !stdin {
 			return invalid("--api-key-stdin is required")
 		}
@@ -240,7 +247,7 @@ func (a *app) addContexts(root *cobra.Command) {
 		if !exists {
 			return invalid("select a saved context before login")
 		}
-		if a.root.PersistentFlags().Changed("server") && a.server != entry.Server || os.Getenv("DSCREG_SERVER") != "" && os.Getenv("DSCREG_SERVER") != entry.Server {
+		if a.root.PersistentFlags().Changed("server") && a.server != entry.Server || cliEnv("SERVER") != "" && cliEnv("SERVER") != entry.Server {
 			return invalid("login cannot save credentials for an overridden server")
 		}
 		data, err := io.ReadAll(io.LimitReader(a.in, 8193))

@@ -12,9 +12,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Bpoe/dsc-registry/internal/apikey"
-	"github.com/Bpoe/dsc-registry/internal/testdb"
-	"github.com/Bpoe/dsc-registry/migrations"
+	"github.com/Bpoe/fleetcfg/internal/apikey"
+	"github.com/Bpoe/fleetcfg/internal/testdb"
+	"github.com/Bpoe/fleetcfg/migrations"
 	"github.com/google/uuid"
 )
 

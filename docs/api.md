@@ -1,10 +1,10 @@
-# DSC Registry v1 HTTP API contract
+# Fleet Config v1 HTTP API contract
 
 **Base path:** `/v1`. Requests and responses use UTF-8 JSON (`application/json`), unless otherwise indicated. This is an implementable contract for Copilot, not an auto-generated OpenAPI specification. The authoritative architecture is [design.md](design.md).
 
 ## 1. Common conventions
 
-- HTTPS is recommended to encrypt API keys and registration tokens in transit; HTTP is fully supported on any listening interface without special settings. Native HTTPS is selected by configuring `tls.certFile` and `tls.keyFile`; a reverse proxy or load balancer may instead terminate HTTPS while `dscregd` serves ordinary HTTP. Use `Authorization: ApiKey <key>` for existing administrator and machine APIs.
+- HTTPS is recommended to encrypt API keys and registration tokens in transit; HTTP is fully supported on any listening interface without special settings. Native HTTPS is selected by configuring `tls.certFile` and `tls.keyFile`; a reverse proxy or load balancer may instead terminate HTTPS while `fleetcfgd` serves ordinary HTTP. Use `Authorization: ApiKey <key>` for existing administrator and machine APIs.
 - API-key type determines principal: administrator (`dsca_...`) versus machine (`dscm_...`). Registration tokens (`dscr_...`) are a separate credential type, accepted only by `POST /v1/agent/register` using `Authorization: Bearer <token>`. No cookies or OAuth endpoints.
 - UUIDs are strings in standard RFC 4122 format. `name` is a safe lowercase configuration stem described in design.md.
 - Dates in JSON are UTC RFC3339 timestamps. Unknown request fields may be rejected to catch typos; response consumers must ignore additive fields.
@@ -107,7 +107,7 @@ Machine/key administration does not bump desired-state revisions.
 
 Administrator rotation issues an additional key for an existing identity, allows
 an overlap, and then revokes the previous key. Revoking the last administrator
-credential is permitted: local `dscregd bootstrap` recovers the oldest identity
+credential is permitted: local `fleetcfgd bootstrap` recovers the oldest identity
 only when no unrevoked administrator key remains. It otherwise refuses to issue
 or redisplay credentials. See [bootstrap and recovery](../README.md#bootstrap-and-credential-rotation)
 for protected output and exceptional local recovery instructions.
@@ -218,7 +218,7 @@ PowerShell example (in private sessions; load credentials from protected secret
 stores, and securely deliver the token to the enrolling machine):
 
 ```powershell
-$baseUri = 'https://registry.example.com'
+$baseUri = 'https://fleetcfg.example.com'
 # Administrator session:
 $created = Invoke-RestMethod -Method Post `
     -Uri "$baseUri/v1/registration-tokens" `
@@ -318,7 +318,7 @@ Response for new content: `201 Created`; for replacement: `200 OK` (or `204` if 
 }
 ```
 
-Identical JSON values are no-ops: reordering object keys or changing insignificant JSON whitespace must **not** change the per-configuration revision, machine collection revision, or ETag. Use deterministic serialization of parsed JSON objects for storage, comparisons, and delivery; preserve nested JSON values, including unknown DSC fields, without interpreting them. An absent/null `parameters` mapping means no sidecar and is distinct from `{}`. A substantive JSON document/parameter change generates a new content revision. `dscd.inputHash` hashes the **serialized local file bytes**, not the original CLI's YAML text or raw HTTP request bytes; `dscsyncd` must track the installed bytes/revision association.
+Identical JSON values are no-ops: reordering object keys or changing insignificant JSON whitespace must **not** change the per-configuration revision, machine collection revision, or ETag. Use deterministic serialization of parsed JSON objects for storage, comparisons, and delivery; preserve nested JSON values, including unknown DSC fields, without interpreting them. An absent/null `parameters` mapping means no sidecar and is distinct from `{}`. A substantive JSON document/parameter change generates a new content revision. `dscd.inputHash` hashes the **serialized local file bytes**, not the original CLI's YAML text or raw HTTP request bytes; `fleetsyncd` must track the installed bytes/revision association.
 
 ### PR 3 configuration details
 
@@ -460,12 +460,12 @@ Report metadata records `operation: "export"`; content endpoints return the
 original envelope, including the opaque `dscResult`, without extracting,
 flattening or interpreting exported resources. There is no required nested
 export response structure beyond the existing object-valued `dscResult` rule.
-Inventory indexing and fleet-wide search are outside Registry's current scope;
+Inventory indexing and fleet-wide search are outside Fleet Config's current scope;
 an optional external service can retrieve reports through the existing admin API.
 
 Successful and failed exports participate in the existing execution-outcome
 and revision-matching status rules, with no separate inventory or compliance
-state. Registry does not interpret `metadata.dscd.operation` or
+state. Fleet Config does not interpret `metadata.dscd.operation` or
 `metadata.dscd.frequency` in templates or schedule collection; scheduling
 belongs to the local `dscd` reconciler.
 
@@ -480,7 +480,7 @@ Content-Type: application/json
   "uploadId": "95951a72-7b8f-43e2-b602-1802d091c91d",
   "result": {
     "schemaVersion": 1,
-    "configuration": "dscregsync/docker.json",
+    "configuration": "fleetsync/docker.json",
     "operation": "test",
     "startedAt": "2026-10-18T12:00:00Z",
     "finishedAt": "2026-10-18T12:00:00.005Z",
@@ -526,8 +526,8 @@ Server validation:
 
 `result.configuration` and `result.parameters` are informational client paths,
 preserved unchanged in the original envelope. For example,
-`managed/docker.json`, `dscregsync/docker.json`, and `custom/docker.yaml` are all
-valid configuration values; `dscregsync/` is an example, not an API requirement.
+`managed/docker.json`, `fleetsync/docker.json`, and `custom/docker.yaml` are all
+valid configuration values; `fleetsync/` is an example, not an API requirement.
 Neither embedded path is used for authorization, database record selection,
 or server filesystem paths. Configuration identity comes from
 `configurationName`, scoped to the authenticated
@@ -765,7 +765,7 @@ queue never changes mutation responses or readiness.
 - `304` on matching validator including cache headers; `200` after change. Distinguish HTTP cache headers on 200/304.
 - Direct JSON-object `template` and optional JSON-object `parameters`; reject YAML HTTP bodies, embedded document strings, `{format,content}` wrappers, arrays and scalars; `.parameters`-suffix naming rejected.
 - YAML-to-JSON conversion is outside the server (e.g., in a CLI). Reordered object keys and insignificant whitespace are no-op PUTs; real content changes bump revisions. Null/missing parameters produce no sidecar, while `{}` creates an empty JSON parameter object.
-- Report uploads accept client-defined configuration and parameter paths, including `managed/`, `dscregsync/`, other directories and YAML filenames; preserve those values byte-for-byte and never use them as machine/configuration identities or server storage paths.
+- Report uploads accept client-defined configuration and parameter paths, including `managed/`, `fleetsync/`, other directories and YAML filenames; preserve those values byte-for-byte and never use them as machine/configuration identities or server storage paths.
 - Valid `dscd` failure and success envelopes; `test` drift is not an execution failure; raw result retrievable byte-for-byte as a JSON value.
 - Successful and failed `export` reports use the same upload, retry, metadata, content, latest-only retention and execution-status behavior as `set` and `test`; nested export results remain opaque.
 - Latest-only replacement/deletion and retained-upload idempotency, conflicting identities, stale/removed configuration reports, pagination, revision-matching machine status, file/SQL/commit failures, cleanup warnings, concurrent readers/writers, and retry after interruption.

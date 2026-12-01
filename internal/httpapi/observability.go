@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/Bpoe/dsc-registry/internal/telemetry"
+	"github.com/Bpoe/fleetcfg/internal/telemetry"
 	"go.opentelemetry.io/otel/trace"
 )
 

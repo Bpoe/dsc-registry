@@ -3,7 +3,7 @@ package cli
 import (
 	"os"
 
-	"github.com/Bpoe/dsc-registry/internal/tui"
+	"github.com/Bpoe/fleetcfg/internal/tui"
 	"github.com/spf13/cobra"
 	"golang.org/x/term"
 )
@@ -13,7 +13,7 @@ func (a *app) addTUI(root *cobra.Command) {
 		in, inOK := a.in.(*os.File)
 		out, outOK := a.out.(*os.File)
 		if !inOK || !outOK || !term.IsTerminal(int(in.Fd())) || !term.IsTerminal(int(out.Fd())) {
-			return invalid("tui requires an interactive input and output terminal; use dscreg get or describe for noninteractive access")
+			return invalid("tui requires an interactive input and output terminal; use fleetcfg get or describe for noninteractive access")
 		}
 		c, err := a.client()
 		if err != nil {

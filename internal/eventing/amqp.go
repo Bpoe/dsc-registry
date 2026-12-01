@@ -13,7 +13,7 @@ import (
 	"time"
 
 	"github.com/Azure/go-amqp"
-	"github.com/Bpoe/dsc-registry/internal/config"
+	"github.com/Bpoe/fleetcfg/internal/config"
 )
 
 const contentType = "application/cloudevents+json"

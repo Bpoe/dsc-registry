@@ -52,13 +52,15 @@ jobs:
         run: bash packaging/linux/build.sh "$RUNNER_TEMP/packages"
       - name: Verify package checksums
         working-directory: ${{ runner.temp }}/packages
-        run: sha256sum --check --strict SHA256SUMS
+        run: |
+          sha256sum --check --strict SHA256SUMS
+          test "$(dpkg-deb --field fleetcfgd_*.deb Conflicts)" = dscregd
       - name: DEB lifecycle with systemd
         run: |
           sudo env GITHUB_ACTIONS=true VERSION="$VERSION" COMMIT="$COMMIT" GOARCH="$GOARCH" \
             bash packaging/linux/test-install.sh \
-            "$RUNNER_TEMP/packages/dscregd_${VERSION#v}_${GOARCH}.deb" \
-            "$RUNNER_TEMP/packages/dscregd-$VERSION-linux-$GOARCH.tar.gz"
+            "$RUNNER_TEMP/packages/fleetcfgd_${VERSION#v}_${GOARCH}.deb" \
+            "$RUNNER_TEMP/packages/fleetcfgd-$VERSION-linux-$GOARCH.tar.gz"
       - name: RPM lifecycle in Fedora (no systemd)
         env:
           RPM_ARCH: ${{ matrix.rpm_arch }}
@@ -67,12 +69,13 @@ jobs:
             -v "$RUNNER_TEMP/packages:/packages:ro" -v "$GITHUB_WORKSPACE:/source:ro" \
             -w /source fedora:43 bash -euc '
               dnf install -y python3 shadow-utils systemd
-              bash packaging/linux/test-install.sh "/packages/dscregd-${VERSION#v}-1.$RPM_ARCH.rpm" \
-                "/packages/dscregd-$VERSION-linux-$GOARCH.tar.gz"
+              rpm -qp --conflicts /packages/fleetcfgd-*.rpm | grep -Fx dscregd
+              bash packaging/linux/test-install.sh "/packages/fleetcfgd-${VERSION#v}-1.$RPM_ARCH.rpm" \
+                "/packages/fleetcfgd-$VERSION-linux-$GOARCH.tar.gz"
             '
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: dscregd-linux-${{ matrix.arch }}
+          name: fleetcfgd-linux-${{ matrix.arch }}
           path: ${{ runner.temp }}/packages/*
           if-no-files-found: error
           overwrite: true
@@ -92,6 +95,16 @@ jobs:
       - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
         with:
           dotnet-version: 10.0.x
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: da6bb43ae21b101641da954484623e1f2f2a9611
+          path: legacy-server
+          persist-credentials: false
+      - name: Build the legacy MSI for migration testing
+        working-directory: legacy-server
+        run: |
+          .\packaging\windows\build.ps1 -Version v0.0.8 -Commit da6bb43ae21b101641da954484623e1f2f2a9611 `
+            -OutputDirectory "$env:RUNNER_TEMP\legacy-server"
       - name: Test asset verification and MSI version mapping
         run: |
           python -m unittest discover -s packaging -p 'test_*.py'
@@ -114,10 +127,11 @@ jobs:
           COMMIT: ${{ inputs.commit }}
         run: |
           .\packaging\windows\test-install.ps1 -Version $env:VERSION -Commit $env:COMMIT `
-            -PackageDirectory "$env:RUNNER_TEMP\packages"
+            -PackageDirectory "$env:RUNNER_TEMP\packages" `
+            -LegacyMsiPath "$env:RUNNER_TEMP\legacy-server\dscregd-v0.0.8-windows-amd64.msi"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: dscregd-windows-amd64
+          name: fleetcfgd-windows-amd64
           path: ${{ runner.temp }}/packages/*
           if-no-files-found: error
           overwrite: true
@@ -125,6 +139,6 @@ jobs:
         if: failure()
         with:
           name: windows-msi-diagnostics
-          path: ${{ runner.temp }}/dscregd-msi-install.log
+          path: ${{ runner.temp }}/fleetcfgd-msi-install.log
           if-no-files-found: ignore
           overwrite: true

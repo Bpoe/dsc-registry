@@ -17,13 +17,13 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/Bpoe/dsc-registry/internal/config"
-	"github.com/Bpoe/dsc-registry/internal/database"
-	"github.com/Bpoe/dsc-registry/internal/eventing"
-	"github.com/Bpoe/dsc-registry/internal/httpapi"
-	"github.com/Bpoe/dsc-registry/internal/reportstore"
-	"github.com/Bpoe/dsc-registry/internal/service"
-	"github.com/Bpoe/dsc-registry/internal/telemetry"
+	"github.com/Bpoe/fleetcfg/internal/config"
+	"github.com/Bpoe/fleetcfg/internal/database"
+	"github.com/Bpoe/fleetcfg/internal/eventing"
+	"github.com/Bpoe/fleetcfg/internal/httpapi"
+	"github.com/Bpoe/fleetcfg/internal/reportstore"
+	"github.com/Bpoe/fleetcfg/internal/service"
+	"github.com/Bpoe/fleetcfg/internal/telemetry"
 )
 
 func main() {

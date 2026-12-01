@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Bpoe/dsc-registry/internal/clidoc"
-	"github.com/Bpoe/dsc-registry/internal/client"
+	"github.com/Bpoe/fleetcfg/internal/clidoc"
+	"github.com/Bpoe/fleetcfg/internal/client"
 	"github.com/gdamore/tcell/v2"
 	"github.com/rivo/tview"
 )

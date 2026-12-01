@@ -25,9 +25,9 @@ func Engines(t *testing.T, run func(*testing.T, string, string)) {
 
 func Postgres(t testing.TB) string {
 	t.Helper()
-	dsn := os.Getenv("DSCREGISTRY_TEST_POSTGRES_DSN")
+	dsn := os.Getenv("FLEETCFG_TEST_POSTGRES_DSN")
 	if dsn == "" {
-		t.Skip("PostgreSQL integration requires DSCREGISTRY_TEST_POSTGRES_DSN pointing to a disposable test database")
+		t.Skip("PostgreSQL integration requires FLEETCFG_TEST_POSTGRES_DSN pointing to a disposable test database")
 	}
 	settings, err := pgx.ParseConfig(dsn)
 	if err != nil {
@@ -36,7 +36,7 @@ func Postgres(t testing.TB) string {
 	db := stdlib.OpenDB(*settings)
 	db.SetMaxOpenConns(1)
 	t.Cleanup(func() { db.Close() })
-	schema := "dscreg_test_" + uuid.New().String()
+	schema := "fleetcfg_test_" + uuid.New().String()
 	quoted := pgx.Identifier{schema}.Sanitize()
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()

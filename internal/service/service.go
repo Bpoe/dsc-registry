@@ -1,4 +1,4 @@
-// Package service coordinates Registry operations across SQL, report files and
+// Package service coordinates Fleet Config operations across SQL, report files and
 // best-effort notifications. Infrastructure packages remain independent of it.
 package service
 
@@ -8,11 +8,11 @@ import (
 	"log/slog"
 	"sync/atomic"
 
-	"github.com/Bpoe/dsc-registry/internal/config"
-	"github.com/Bpoe/dsc-registry/internal/database"
-	"github.com/Bpoe/dsc-registry/internal/desired"
-	"github.com/Bpoe/dsc-registry/internal/eventing"
-	"github.com/Bpoe/dsc-registry/internal/reportstore"
+	"github.com/Bpoe/fleetcfg/internal/config"
+	"github.com/Bpoe/fleetcfg/internal/database"
+	"github.com/Bpoe/fleetcfg/internal/desired"
+	"github.com/Bpoe/fleetcfg/internal/eventing"
+	"github.com/Bpoe/fleetcfg/internal/reportstore"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
@@ -47,7 +47,7 @@ func New(db *database.Store, files *reportstore.Store, events eventing.Dispatche
 	if events == nil {
 		events = eventing.Noop{}
 	}
-	return &Service{db: db, files: files, events: events, maxReportBytes: maxReportBytes, logger: logger, cleanupWake: make(chan struct{}, 1), metrics: newReportMetrics(), tracer: otel.Tracer("github.com/Bpoe/dsc-registry/internal/service")}
+	return &Service{db: db, files: files, events: events, maxReportBytes: maxReportBytes, logger: logger, cleanupWake: make(chan struct{}, 1), metrics: newReportMetrics(), tracer: otel.Tracer("github.com/Bpoe/fleetcfg/internal/service")}
 }
 
 func (s *Service) CreateMachine(ctx context.Context, name string) (database.Machine, error) {

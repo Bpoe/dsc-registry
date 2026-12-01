@@ -47,7 +47,7 @@ func TestParse(t *testing.T) {
 func TestHTTPListenAddresses(t *testing.T) {
 	for _, address := range []string{
 		"127.0.0.1:8080", "0.0.0.0:8080", "192.168.1.10:8080",
-		"localhost:8080", "registry.example.com:8080", ":8080",
+		"localhost:8080", "fleetcfg.example.com:8080", ":8080",
 		"[::]:8080", "[::1]:0", "[fe80::1%eth0]:8080",
 	} {
 		t.Run(address, func(t *testing.T) {

@@ -1,41 +1,42 @@
-name: dscregd
+name: fleetcfgd
 arch: ${GOARCH}
 platform: linux
 version: ${VERSION}
 maintainer: Bpoe <Bpoe@users.noreply.github.com>
-description: DSC Registry configuration-delivery API server and standalone administrator CLI
-homepage: https://github.com/Bpoe/dsc-registry
+description: Fleet Config configuration-delivery API server and standalone administrator CLI
+homepage: https://github.com/Bpoe/fleetcfg
 license: MIT
+conflicts: [dscregd]
 contents:
-  - src: ${STAGE_DIR}/dscregd
-    dst: /usr/bin/dscregd
+  - src: ${STAGE_DIR}/fleetcfgd
+    dst: /usr/bin/fleetcfgd
     expand: true
     file_info:
       mode: 0755
-  - src: ${STAGE_DIR}/dscreg
-    dst: /usr/bin/dscreg
+  - src: ${STAGE_DIR}/fleetcfg
+    dst: /usr/bin/fleetcfg
     expand: true
     file_info:
       mode: 0755
-  - src: ${STAGE_DIR}/dscregd.service
-    dst: /usr/lib/systemd/system/dscregd.service
+  - src: ${STAGE_DIR}/fleetcfgd.service
+    dst: /usr/lib/systemd/system/fleetcfgd.service
     expand: true
     file_info:
       mode: 0644
   - src: LICENSE
-    dst: /usr/share/licenses/dscregd/LICENSE
+    dst: /usr/share/licenses/fleetcfgd/LICENSE
     file_info:
       mode: 0644
   - src: README.md
-    dst: /usr/share/doc/dscregd/README.md
+    dst: /usr/share/doc/fleetcfgd/README.md
     file_info:
       mode: 0644
   - src: docs/
-    dst: /usr/share/doc/dscregd/docs/
+    dst: /usr/share/doc/fleetcfgd/docs/
     file_info:
       mode: 0644
   - src: packaging/linux/config.example.json
-    dst: /usr/share/doc/dscregd/config.example.json
+    dst: /usr/share/doc/fleetcfgd/config.example.json
     file_info:
       mode: 0644
 scripts:

@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Bpoe/dsc-registry/migrations"
+	"github.com/Bpoe/fleetcfg/migrations"
 	"github.com/XSAM/otelsql"
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"go.opentelemetry.io/otel/metric"

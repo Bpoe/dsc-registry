@@ -56,7 +56,7 @@ func Defaults() Settings {
 
 func Parse(args []string, help io.Writer) (Settings, error) {
 	s := Defaults()
-	f := flag.NewFlagSet("dscregd", flag.ContinueOnError)
+	f := flag.NewFlagSet("fleetcfgd", flag.ContinueOnError)
 	f.SetOutput(io.Discard)
 	configPath := f.String("config", "", "JSON configuration file (read once at startup)")
 	f.StringVar(&s.ListenAddress, "listen", s.ListenAddress, "HTTP(S) listen host and numeric port")
@@ -98,7 +98,7 @@ func databaseFlags(f *flag.FlagSet, s *Settings) {
 func ParseBootstrap(args []string, help io.Writer) (Settings, string, error) {
 	s := Defaults()
 	name := "administrator"
-	f := flag.NewFlagSet("dscregd bootstrap", flag.ContinueOnError)
+	f := flag.NewFlagSet("fleetcfgd bootstrap", flag.ContinueOnError)
 	f.SetOutput(io.Discard)
 	configPath := f.String("config", "", "JSON configuration file (database settings only)")
 	databaseFlags(f, &s)

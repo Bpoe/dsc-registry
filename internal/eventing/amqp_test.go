@@ -23,7 +23,7 @@ import (
 	"time"
 
 	"github.com/Azure/go-amqp"
-	"github.com/Bpoe/dsc-registry/internal/config"
+	"github.com/Bpoe/fleetcfg/internal/config"
 )
 
 func amqpSettings() config.EventingSettings {
@@ -178,8 +178,8 @@ func TestAMQPSASLAuthenticationAndVerifiedClientTLS(t *testing.T) {
 			settings.Auth.Type = mechanism
 			var serverTLS *tls.Config
 			if mechanism == "plain" {
-				t.Setenv("DSCREGISTRY_UNIT_AMQP_PASSWORD", "private-test-password")
-				settings.Auth.Username, settings.Auth.PasswordEnv = "test-user", "DSCREGISTRY_UNIT_AMQP_PASSWORD"
+				t.Setenv("FLEETCFG_UNIT_AMQP_PASSWORD", "private-test-password")
+				settings.Auth.Username, settings.Auth.PasswordEnv = "test-user", "FLEETCFG_UNIT_AMQP_PASSWORD"
 			}
 			if mechanism == "external" {
 				settings.TLS, serverTLS = testCertificate(t)
@@ -214,7 +214,7 @@ func TestAMQPLocalConfigurationErrorsAndNoEagerDial(t *testing.T) {
 	if err != nil || publisher.network != nil || publisher.conn != nil {
 		t.Fatal("construction connected to broker", err)
 	}
-	settings.Auth = config.EventingAuth{Type: "plain", Username: "registry", PasswordEnv: "DSCREGISTRY_UNIT_AMQP_MISSING"}
+	settings.Auth = config.EventingAuth{Type: "plain", Username: "registry", PasswordEnv: "FLEETCFG_UNIT_AMQP_MISSING"}
 	t.Setenv(settings.Auth.PasswordEnv, "")
 	if _, err := NewAMQP(settings, nil); err == nil {
 		t.Fatal("missing password accepted")

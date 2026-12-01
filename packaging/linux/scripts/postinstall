@@ -1,12 +1,12 @@
 #!/bin/sh
 set -eu
 
-if ! getent passwd dscregd >/dev/null; then
-    useradd --system --user-group --home-dir /var/lib/dscregd --shell /usr/sbin/nologin dscregd
+if ! getent passwd fleetcfgd >/dev/null; then
+    useradd --system --user-group --home-dir /var/lib/fleetcfgd --shell /usr/sbin/nologin fleetcfgd
 fi
-for directory in /etc/dscregd /var/lib/dscregd /var/lib/dscregd/reports; do
+for directory in /etc/fleetcfgd /var/lib/fleetcfgd /var/lib/fleetcfgd/reports; do
     if [ ! -d "$directory" ]; then
-        install -d -o dscregd -g dscregd -m 0700 "$directory"
+        install -d -o fleetcfgd -g fleetcfgd -m 0700 "$directory"
     fi
 done
 
@@ -14,7 +14,7 @@ done
 if [ -d /run/systemd/system ]; then
     systemctl daemon-reload
     case "$1" in
-        configure) if [ -n "${2:-}" ]; then systemctl try-restart dscregd.service; fi ;;
-        2) systemctl try-restart dscregd.service ;;
+        configure) if [ -n "${2:-}" ]; then systemctl try-restart fleetcfgd.service; fi ;;
+        2) systemctl try-restart fleetcfgd.service ;;
     esac
 fi

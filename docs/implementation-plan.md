@@ -1,15 +1,15 @@
-# DSC Registry — staged Copilot implementation plan
+# Fleet Config — staged Copilot implementation plan
 
 The product behavior is defined by [design.md](design.md) and [api.md](api.md). Implement in small, reviewable PRs. **Do not implement the whole roadmap in one PR.** PR 1 through PR 4 are implemented. PR 5's production-readiness implementation is described below; its real-NFS demonstration remains an explicit external acceptance gate.
 
 ## Repository shape
 
-Start with a conventional single Go module in the `dsc-registry` repository (module path chosen when repository is created):
+Start with a conventional single Go module in the `fleetcfg` repository (module path chosen when repository is created):
 
 ```text
 AGENTS.md
 .github/copilot-instructions.md
-cmd/dscregd/main.go              # bootstrap, flags, graceful shutdown
+cmd/fleetcfgd/main.go              # bootstrap, flags, graceful shutdown
 internal/config/                # options, defaults, validation
 internal/httpapi/               # routes, authentication middleware, HTTP binding/responses
 internal/service/               # business operations, report workflows, cleanup, notifications
@@ -107,7 +107,7 @@ They compare unconditional 200, matching 304 and stale-validator 200 with 1 and
 each). Fixture creation and request setup are outside the measured loop; HTTP
 routing, authentication, database reads, logging to a discard writer and
 response serialization are included. PostgreSQL benchmarks use the existing
-`DSCREGISTRY_TEST_POSTGRES_DSN` disposable-database hook and skip when unset.
+`FLEETCFG_TEST_POSTGRES_DSN` disposable-database hook and skip when unset.
 Results are measurements, not fixed performance-ratio assertions.
 
 ## PR 4 — full-report ingestion and latest status
@@ -153,7 +153,7 @@ untracked candidates, see the bounded offline cleanup procedure.
 **CI moved forward after PR 2:** [the CI workflow](../.github/workflows/ci.yml)
 checks formatting with an explicit failure, module verification, vet, normal
 and race tests against SQLite and a disposable PostgreSQL 16 service, and Linux
-amd64/arm64 builds. It uses the existing `DSCREGISTRY_TEST_POSTGRES_DSN` test hook
+amd64/arm64 builds. It uses the existing `FLEETCFG_TEST_POSTGRES_DSN` test hook
 and requires it in CI. This does not start PR 3 or the rest of PR 5.
 
 - Continue expanding integration coverage against PostgreSQL plus SQLite as features land; add fuzz/input bounds where useful.
@@ -218,7 +218,7 @@ provisioning, outbox, event persistence, status/compliance events or a daemon.
 Machine/configuration/report notifications originate in application services only after
 successful persistence operations. The database has no eventing dependency and
 returns created/updated/unchanged mutation outcomes without extra classification
-queries or public response fields. `cmd/dscregd` injects the dispatcher into the
+queries or public response fields. `cmd/fleetcfgd` injects the dispatcher into the
 application service, retaining worker startup/shutdown ownership. No-op desired PUTs,
 idempotent report retries and internal report file cleanup are silent.
 Parent removal communicates child removal without redundant notifications;
@@ -231,17 +231,17 @@ queues, shutdown ordering/failure/cancellation, SASL/TLS and
 both-engine HTTP mutations and persistence outcomes; opt-in RabbitMQ 4.x
 integration also runs in normal/race CI.
 
-## Separate project: dscsyncd
+## Separate project: fleetsyncd
 
-Do not add agent code inside the DSC Registry server repository. A separate design and implementation cycle should address:
+Do not add agent code inside the Fleet Config server repository. A separate design and implementation cycle should address:
 
 - Machine API credential storage and secure local file ownership on Linux and Windows.
 - Conditional GET polling, cache-control, jitter, outage retries and `Retry-After`.
-- Separate client-owned directory, for example `config.d/dscregsync/`; preserve locally owned config files. Write Registry-managed templates only to `{name}.json` and sidecars only to `{name}.parameters.json`; remove sidecars for missing/null parameter objects. The local reconciler still supports YAML for non-Registry files. Registry does not enforce this directory or filename convention on uploaded reports.
+- Separate client-owned directory, for example `config.d/fleetsync/`; preserve locally owned config files. Write Fleet Config-managed templates only to `{name}.json` and sidecars only to `{name}.parameters.json`; remove sidecars for missing/null parameter objects. The local reconciler still supports YAML for non-Fleet Config files. Fleet Config does not enforce this directory or filename convention on uploaded reports.
 - Deterministic JSON serialization of received template/parameter objects and template/parameter pair publication under dscd's current watcher semantics; define a safe update plan for existing pairs (not just initial parameter-first installation).
 - Stale local managed configuration removal, including associated local results; no rollback of previously applied machine state.
 - Mapping server revision to installed document/parameter snapshot and `dscd-input-v2` hash; avoid mislabeling an old result as a new configuration revision.
-- Detect changed result envelopes, persist stable retry upload IDs, and upload latest result from the corresponding client results directory, for example `results.d/dscregsync/`. Preserve original configuration and parameter path values; `dscregsync/` is not an API requirement.
+- Detect changed result envelopes, persist stable retry upload IDs, and upload latest result from the corresponding client results directory, for example `results.d/fleetsync/`. Preserve original configuration and parameter path values; `fleetsync/` is not an API requirement.
 
 ## First PR Copilot prompt
 

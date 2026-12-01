@@ -1,6 +1,6 @@
 # Copilot kickoff — implement only the first milestone
 
-You are implementing the initial **DSC Registry** Go control plane (`dscregd`). Read and follow:
+You are implementing the initial **Fleet Config** Go control plane (`fleetcfgd`). Read and follow:
 
 1. `AGENTS.md`
 2. `docs/design.md`
@@ -9,7 +9,7 @@ You are implementing the initial **DSC Registry** Go control plane (`dscregd`). 
 
 Do not start by implementing all API endpoints. **Implement only PR 1** of `docs/implementation-plan.md` in one reviewable set of changes:
 
-- A small Go module and `cmd/dscregd` executable using `net/http`, graceful shutdown, bounded timeouts and structured logging.
+- A small Go module and `cmd/fleetcfgd` executable using `net/http`, graceful shutdown, bounded timeouts and structured logging.
 - Typed runtime settings and validated startup configuration.
 - SQLite database opening, WAL/busy timeout/foreign key configuration and explicit schema migration for machine, configuration, status, admin and API-key records.
 - Configured filesystem report root validation without adding shard orchestration.

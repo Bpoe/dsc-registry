@@ -33,13 +33,13 @@ func TestTUIEffectiveServerUsesConnectionPrecedence(t *testing.T) {
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			isolateCLI(t)
-			t.Setenv("DSCREG_API_KEY", "sensitive-key")
+			t.Setenv("FLEETCFG_API_KEY", "sensitive-key")
 			for _, args := range [][]string{{"config", "set-context", "production", "--server", "https://production.example.com/registry"}, {"config", "use-context", "production"}} {
 				if code, _, err := runLocal(t, "", args...); code != 0 {
 					t.Fatalf("%v: %s", args, err)
 				}
 			}
-			t.Setenv("DSCREG_SERVER", test.env)
+			t.Setenv("FLEETCFG_SERVER", test.env)
 			root := &cobra.Command{}
 			a := &app{ctx: t.Context(), root: root, errOut: io.Discard, timeout: time.Second}
 			root.PersistentFlags().StringVar(&a.server, "server", "", "")

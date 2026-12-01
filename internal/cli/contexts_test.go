@@ -14,11 +14,11 @@ import (
 
 func isolateCLI(t *testing.T) string {
 	t.Helper()
-	for _, name := range []string{"DSCREG_SERVER", "DSCREG_CONTEXT", "DSCREG_API_KEY", "DSCREG_API_KEY_FILE"} {
+	for _, name := range []string{"FLEETCFG_SERVER", "FLEETCFG_CONTEXT", "FLEETCFG_API_KEY", "FLEETCFG_API_KEY_FILE"} {
 		t.Setenv(name, "")
 	}
 	path := filepath.Join(t.TempDir(), "config.yaml")
-	t.Setenv("DSCREG_CONFIG", path)
+	t.Setenv("FLEETCFG_CONFIG", path)
 	return path
 }
 
@@ -32,7 +32,7 @@ func runLocal(t *testing.T, input string, args ...string) (int, string, string) 
 func TestContextsAndSavedCredentials(t *testing.T) {
 	path := isolateCLI(t)
 	for _, args := range [][]string{
-		{"config", "set-context", "homelab", "--server", "https://registry.example.com"},
+		{"config", "set-context", "homelab", "--server", "https://fleetcfg.example.com"},
 		{"config", "set-context", "staging", "--server", "https://staging.example.com"},
 		{"config", "use-context", "homelab"},
 	} {
@@ -116,12 +116,12 @@ func TestConnectionPrecedence(t *testing.T) {
 		}
 	}
 	check("ApiKey dsca_saved.secret", "get", "machines")
-	t.Setenv("DSCREG_API_KEY_FILE", keyFile)
+	t.Setenv("FLEETCFG_API_KEY_FILE", keyFile)
 	check("ApiKey dsca_file.secret", "get", "machines")
-	t.Setenv("DSCREG_API_KEY", "dsca_env.secret")
+	t.Setenv("FLEETCFG_API_KEY", "dsca_env.secret")
 	check("ApiKey dsca_env.secret", "get", "machines")
 	check("ApiKey dsca_file.secret", "get", "machines", "--api-key-file", keyFile)
-	t.Setenv("DSCREG_SERVER", "http://127.0.0.1:1")
+	t.Setenv("FLEETCFG_SERVER", "http://127.0.0.1:1")
 	check("ApiKey dsca_env.secret", "get", "machines", "--server", server.URL)
 	check("", "ping", "--server", server.URL)
 }
@@ -169,7 +169,7 @@ func TestContextAndConfigSelectionPrecedence(t *testing.T) {
 	first, second := start("homelab"), start("staging")
 	defer first.Close()
 	defer second.Close()
-	t.Setenv("DSCREG_API_KEY", "dsca_env.secret")
+	t.Setenv("FLEETCFG_API_KEY", "dsca_env.secret")
 	for _, args := range [][]string{
 		{"config", "set-context", "homelab", "--server", first.URL},
 		{"config", "set-context", "staging", "--server", second.URL},
@@ -186,10 +186,10 @@ func TestContextAndConfigSelectionPrecedence(t *testing.T) {
 		}
 	}
 	check("homelab", "get", "machines")
-	t.Setenv("DSCREG_CONTEXT", "staging")
+	t.Setenv("FLEETCFG_CONTEXT", "staging")
 	check("staging", "get", "machines")
 	check("homelab", "get", "machines", "--context", "homelab")
-	t.Setenv("DSCREG_CONFIG", filepath.Join(t.TempDir(), "missing.yaml"))
+	t.Setenv("FLEETCFG_CONFIG", filepath.Join(t.TempDir(), "missing.yaml"))
 	check("homelab", "get", "machines", "--config", config, "--context", "homelab")
 }
 
@@ -204,7 +204,7 @@ func TestInvalidConfigAndCredentialsAreRedacted(t *testing.T) {
 	if err := os.Remove(path); err != nil {
 		t.Fatal(err)
 	}
-	if code, _, err := runLocal(t, "", "config", "set-context", "local", "--server", "https://registry.example.com"); code != 0 {
+	if code, _, err := runLocal(t, "", "config", "set-context", "local", "--server", "https://fleetcfg.example.com"); code != 0 {
 		t.Fatalf("%d %s", code, err)
 	}
 	if code, _, err := runLocal(t, "", "config", "use-context", "local"); code != 0 {
@@ -218,5 +218,39 @@ func TestInvalidConfigAndCredentialsAreRedacted(t *testing.T) {
 	}
 	if code, _, err := runLocal(t, "", "config", "set-context", "local", "--server", "https://different.example.com"); code != 2 {
 		t.Fatalf("changed credential destination: %d %s", code, err)
+	}
+}
+
+func TestLegacyCLIContextAndCredential(t *testing.T) {
+	isolateCLI(t)
+	base := t.TempDir()
+	t.Setenv("FLEETCFG_CONFIG", "")
+	t.Setenv("XDG_CONFIG_HOME", base)
+	t.Setenv("APPDATA", base)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") != "ApiKey dsca_test.secret" {
+			t.Error("migrated context did not use its existing credential")
+		}
+		_, _ = w.Write([]byte(`{"machines":[]}`))
+	}))
+	defer server.Close()
+	oldDir := filepath.Join(base, "dscreg")
+	if err := saveConfig(filepath.Join(oldDir, "config.yaml"), cliConfig{
+		CurrentContext: "original",
+		Contexts:       map[string]savedContext{"original": {Server: server.URL, CredentialFile: "admin.key"}},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := writePrivateNew(filepath.Join(oldDir, "admin.key"), []byte("dsca_test.secret\n")); err != nil {
+		t.Fatal(err)
+	}
+	if code, _, err := runLocal(t, "", "get", "machines"); code != 0 {
+		t.Fatalf("use legacy context: %d %s", code, err)
+	}
+	if err := os.Rename(oldDir, filepath.Join(base, "fleetcfg")); err != nil {
+		t.Fatal(err)
+	}
+	if code, _, err := runLocal(t, "", "get", "machines"); code != 0 {
+		t.Fatalf("use moved context: %d %s", code, err)
 	}
 }

@@ -72,7 +72,7 @@ func startTestWorker(t *testing.T, p Publisher, capacity int, output io.Writer) 
 func TestCloudEventContract(t *testing.T) {
 	data := Identifiers{MachineID: uuid.NewString(), ConfigurationName: "inventory", ReportID: uuid.NewString()}
 	event := newEvent(ReportUpdated, data)
-	if event.SpecVersion != "1.0" || event.Source != "dsc-registry" || event.Type != ReportUpdated ||
+	if event.SpecVersion != "1.0" || event.Source != "fleetcfg" || event.Type != ReportUpdated ||
 		event.Subject != "machines/"+data.MachineID+"/reports/"+data.ReportID ||
 		event.Time.Location() != time.UTC || event.Data != data || event.DataContentType != "application/json" {
 		t.Fatal("incorrect CloudEvent", event)

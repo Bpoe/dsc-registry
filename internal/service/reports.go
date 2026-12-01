@@ -7,10 +7,10 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/Bpoe/dsc-registry/internal/database"
-	"github.com/Bpoe/dsc-registry/internal/eventing"
-	"github.com/Bpoe/dsc-registry/internal/report"
-	"github.com/Bpoe/dsc-registry/internal/telemetry"
+	"github.com/Bpoe/fleetcfg/internal/database"
+	"github.com/Bpoe/fleetcfg/internal/eventing"
+	"github.com/Bpoe/fleetcfg/internal/report"
+	"github.com/Bpoe/fleetcfg/internal/telemetry"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/metric"
 	"go.opentelemetry.io/otel/trace"
@@ -43,7 +43,7 @@ func (s *Service) PublishReport(ctx context.Context, id string, body []byte) (pu
 				outcome = "duplicate"
 			}
 		}
-		s.metrics.ingest.Record(ctx, time.Since(start).Seconds(), metric.WithAttributes(attribute.String("dscreg.report.ingest.outcome", outcome)))
+		s.metrics.ingest.Record(ctx, time.Since(start).Seconds(), metric.WithAttributes(attribute.String("fleetcfg.report.ingest.outcome", outcome)))
 		telemetry.RecordError(span, err)
 	}()
 	upload, err := report.Parse(body)

@@ -10,9 +10,9 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/Bpoe/dsc-registry/internal/clidoc"
-	"github.com/Bpoe/dsc-registry/internal/client"
-	"github.com/Bpoe/dsc-registry/internal/config"
+	"github.com/Bpoe/fleetcfg/internal/clidoc"
+	"github.com/Bpoe/fleetcfg/internal/client"
+	"github.com/Bpoe/fleetcfg/internal/config"
 	"github.com/spf13/cobra"
 )
 
@@ -75,9 +75,9 @@ func (a *app) addApply(root *cobra.Command) {
 		}
 		return a.applyAssignments(assignments, dryRun)
 	})
-	apply.Short = "Apply declarative Registry configuration manifests"
-	apply.Example = "  dscreg apply -f registry.yaml\n  dscreg apply -f config1.yaml -f config2.yaml\n  dscreg apply -f - --dry-run=client"
-	apply.Flags().StringArrayVarP(&files, "file", "f", nil, "Registry manifest file (repeatable; - reads stdin)")
+	apply.Short = "Apply declarative Fleet Config configuration manifests"
+	apply.Example = "  fleetcfg apply -f fleet-config.yaml\n  fleetcfg apply -f config1.yaml -f config2.yaml\n  fleetcfg apply -f - --dry-run=client"
+	apply.Flags().StringArrayVarP(&files, "file", "f", nil, "Fleet Config manifest file (repeatable; - reads stdin)")
 	apply.PersistentFlags().StringVar(&dryRun, "dry-run", "", "Use client to validate locally without HTTP requests")
 	var file, parameters, machine string
 	cfg := resourceCommand("configuration name", []string{"configurations", "cfg"}, cobra.ExactArgs(1), func(cmd *cobra.Command, args []string) error {
@@ -131,7 +131,7 @@ func onlyFields(value map[string]any, allowed ...string) error {
 			found = found || field == candidate
 		}
 		if !found {
-			return invalid("unrecognized Registry manifest field %q", field)
+			return invalid("unrecognized Fleet Config manifest field %q", field)
 		}
 	}
 	return nil
@@ -141,8 +141,9 @@ func parseManifest(document map[string]any) (assignment, error) {
 	if err := onlyFields(document, "apiVersion", "kind", "metadata", "spec"); err != nil {
 		return assignment{}, err
 	}
-	if document["apiVersion"] != "dscreg/v1" || document["kind"] != "Configuration" {
-		return assignment{}, invalid("manifest requires apiVersion dscreg/v1 and kind Configuration")
+	version := document["apiVersion"]
+	if (version != "fleetcfg/v1" && version != "dscreg/v1") || document["kind"] != "Configuration" {
+		return assignment{}, invalid("manifest requires apiVersion fleetcfg/v1 and kind Configuration")
 	}
 	metadata, ok := document["metadata"].(map[string]any)
 	if !ok {
@@ -189,7 +190,7 @@ func assignmentManifest(item assignment) map[string]any {
 	if parameters, ok := item.body["parameters"]; ok {
 		spec["parameters"] = parameters
 	}
-	return map[string]any{"apiVersion": "dscreg/v1", "kind": "Configuration", "metadata": map[string]any{"name": item.name}, "spec": spec}
+	return map[string]any{"apiVersion": "fleetcfg/v1", "kind": "Configuration", "metadata": map[string]any{"name": item.name}, "spec": spec}
 }
 
 func (a *app) applyAssignments(items []assignment, dryRun string) error {
@@ -297,7 +298,7 @@ func (a *app) applyAssignments(items []assignment, dryRun string) error {
 func (a *app) addExport(root *cobra.Command) {
 	var machine, file, parameters string
 	var overwrite bool
-	export := &cobra.Command{Use: "export", Short: "Export reusable Registry configurations"}
+	export := &cobra.Command{Use: "export", Short: "Export reusable Fleet Config configurations"}
 	cfg := resourceCommand("configuration name", []string{"configurations", "cfg"}, cobra.ExactArgs(1), func(cmd *cobra.Command, args []string) error {
 		if err := configurationName(args[0]); err != nil {
 			return err

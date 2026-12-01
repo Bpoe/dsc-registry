@@ -1,5 +1,5 @@
 {
   "listenAddress": "127.0.0.1:8080",
-  "database": {"engine": "sqlite", "dsn": "/var/lib/dscregd/registry.db"},
-  "reportRoot": "/var/lib/dscregd/reports"
+  "database": {"engine": "sqlite", "dsn": "/var/lib/fleetcfgd/registry.db"},
+  "reportRoot": "/var/lib/fleetcfgd/reports"
 }

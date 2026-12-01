@@ -7,7 +7,8 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/Bpoe/dsc-registry/internal/config"
+	"github.com/Bpoe/fleetcfg/internal/config"
+	"golang.org/x/sys/windows/registry"
 	"golang.org/x/sys/windows/svc"
 	"golang.org/x/sys/windows/svc/eventlog"
 )
@@ -20,13 +21,17 @@ func platformService(args []string) (bool, error) {
 	if !service {
 		return false, nil
 	}
-	events, err := eventlog.Open("dscregd")
+	events, err := eventlog.Open("fleetcfgd")
 	if err != nil {
 		return true, err
 	}
 	defer events.Close()
 	logger := slog.New(slog.NewJSONHandler(serviceLog{events}, nil))
 	handler := &serviceHandler{start: func(ctx context.Context, ready func()) error {
+		if err := checkLegacyService(); err != nil {
+			logger.Error("startup failed", "error", err)
+			return err
+		}
 		settings, err := config.Parse(args, io.Discard)
 		if err != nil {
 			logger.Error("invalid service configuration", "reason", "invalid_configuration")
@@ -38,7 +43,7 @@ func platformService(args []string) (bool, error) {
 		}
 		return err
 	}}
-	return true, svc.Run("dscregd", handler)
+	return true, svc.Run("fleetcfgd", handler)
 }
 
 type serviceLog struct{ events *eventlog.Log }
@@ -48,6 +53,18 @@ func (w serviceLog) Write(p []byte) (int, error) {
 		return 0, err
 	}
 	return len(p), nil
+}
+
+func checkLegacyService() error {
+	key, err := registry.OpenKey(registry.LOCAL_MACHINE, `SYSTEM\CurrentControlSet\Services\dscregd`, registry.QUERY_VALUE)
+	if errors.Is(err, registry.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return errors.New("cannot check for the legacy dscregd service")
+	}
+	key.Close()
+	return errors.New("remove the legacy dscregd service registration before starting fleetcfgd")
 }
 
 type serviceHandler struct {

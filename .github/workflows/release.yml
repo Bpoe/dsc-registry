@@ -13,6 +13,7 @@ concurrency:
 
 jobs:
   preflight:
+    if: github.repository == 'Bpoe/fleetcfg'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
@@ -77,15 +78,15 @@ jobs:
       # Downloads are scoped to this invoking run, not a previous successful CI run.
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
-          name: dscregd-linux-amd64
+          name: fleetcfgd-linux-amd64
           path: dist/linux-amd64
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
-          name: dscregd-linux-arm64
+          name: fleetcfgd-linux-arm64
           path: dist/linux-arm64
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
-          name: dscregd-windows-amd64
+          name: fleetcfgd-windows-amd64
           path: dist/windows-amd64
       - name: Verify exact assets and generate combined checksums
         run: python3 packaging/verify-assets.py --directory dist --version "$VERSION"
@@ -104,5 +105,5 @@ jobs:
         run: |
           assets=(dist/linux-*/*.tar.gz dist/linux-*/*.deb dist/linux-*/*.rpm dist/windows-*/*.zip dist/windows-*/*.msi)
           gh release create "$VERSION" "${assets[@]}" dist/SHA256SUMS \
-            --verify-tag --draft --title "DSC Registry $VERSION" --generate-notes \
-            --notes "Built from $COMMIT. These exact packaged binaries passed fresh-install, API, restart and uninstall checks on Ubuntu (amd64/arm64), Fedora without systemd (amd64/arm64), and Windows SCM (amd64). Linux containers passed startup/readiness smoke tests and the amd64 two-replica recovery test. Manually publishing this release publishes the container from these archives without recompiling. Packages do not bootstrap credentials or start automatically. Review configuration and bootstrap privately before starting; HTTPS is recommended to encrypt credentials in transit, and HTTP is fully supported without special settings. Automated upgrades, real NFS acceptance and code signing are not certified by this pipeline. Review this draft before publishing."
+            --verify-tag --draft --title "Fleet Config $VERSION" --generate-notes \
+            --notes "Built from $COMMIT. These exact packaged binaries passed fresh-install, API, restart and uninstall checks on Ubuntu (amd64/arm64), Fedora without systemd (amd64/arm64), and Windows SCM (amd64). Linux containers passed startup/readiness smoke tests and the amd64 two-replica recovery test. Manually publishing this release publishes the container from these archives without recompiling. Packages do not bootstrap credentials or start automatically. Review configuration and bootstrap privately before starting; HTTPS is recommended to encrypt credentials in transit, and HTTP is fully supported without special settings. Windows CI exercises replacement of the legacy MSI and service. Follow the migration guide for Linux package replacement and data moves. Real NFS acceptance and code signing are separate release checks. Review this draft before publishing."

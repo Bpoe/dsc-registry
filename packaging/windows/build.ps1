@@ -20,32 +20,32 @@ try {
     $env:CGO_ENABLED = '0'
     $env:GOOS = 'windows'
     $env:GOARCH = 'amd64'
-    $package = Join-Path $stage "dscregd-$Version-windows-amd64"
+    $package = Join-Path $stage "fleetcfgd-$Version-windows-amd64"
     New-Item -ItemType Directory -Path "$package\bin", "$stage\msi", $output -Force | Out-Null
-    foreach ($executable in @('dscregd', 'dscreg')) {
+    foreach ($executable in @('fleetcfgd', 'fleetcfg')) {
         $target = Join-Path $package "bin\$executable.exe"
         go build -trimpath -buildvcs=false -ldflags "-s -w -X main.version=$Version -X main.commit=$Commit" -o $target ".\cmd\$executable"
         if ($LASTEXITCODE -ne 0) { throw "$executable Go build failed." }
-        $versionArgument = if ($executable -eq 'dscreg') { 'version' } else { '--version' }
+        $versionArgument = if ($executable -eq 'fleetcfg') { 'version' } else { '--version' }
         if ((& $target $versionArgument) -cne "$executable $Version ($Commit)" -or $LASTEXITCODE -ne 0) {
             throw "$executable version/commit mismatch."
         }
     }
-    $binary = Join-Path $package 'bin\dscregd.exe'
-    $cliBinary = Join-Path $package 'bin\dscreg.exe'
+    $binary = Join-Path $package 'bin\fleetcfgd.exe'
+    $cliBinary = Join-Path $package 'bin\fleetcfg.exe'
     Copy-Item README.md, LICENSE -Destination $package
     Copy-Item docs -Destination $package -Recurse
     Copy-Item "$PSScriptRoot\config.example.json" -Destination $package
-    Compress-Archive -Path $package -DestinationPath "$output\dscregd-$Version-windows-amd64.zip"
-    dotnet build "$PSScriptRoot\msi\dscregd.wixproj" --configuration Release --nologo --no-incremental `
+    Compress-Archive -Path $package -DestinationPath "$output\fleetcfgd-$Version-windows-amd64.zip"
+    dotnet build "$PSScriptRoot\msi\fleetcfgd.wixproj" --configuration Release --nologo --no-incremental `
         "-p:ReleaseVersion=$Version" "-p:ProductVersion=$productVersion" "-p:BinaryPath=$binary" "-p:CliBinaryPath=$cliBinary" `
         "-p:BaseIntermediateOutputPath=$stage\obj\" "-p:MSBuildProjectExtensionsPath=$stage\obj\" `
         "-p:OutputPath=$stage\msi\"
     if ($LASTEXITCODE -ne 0) { throw 'WiX MSI build/validation failed.' }
-    Copy-Item "$stage\msi\dscregd-$Version-windows-amd64.msi" -Destination $output
+    Copy-Item "$stage\msi\fleetcfgd-$Version-windows-amd64.msi" -Destination $output
     & "$PSScriptRoot\inspect.ps1" -Version $Version -PackageDirectory $output
     $lines = foreach ($extension in @('zip', 'msi')) {
-        $name = "dscregd-$Version-windows-amd64.$extension"
+        $name = "fleetcfgd-$Version-windows-amd64.$extension"
         $hash = (Get-FileHash -LiteralPath "$output\$name" -Algorithm SHA256).Hash.ToLowerInvariant()
         "$hash  $name"
     }

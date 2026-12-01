@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Bpoe/dsc-registry/internal/client"
+	"github.com/Bpoe/fleetcfg/internal/client"
 	"github.com/spf13/cobra"
 )
 
@@ -68,8 +68,8 @@ type app struct {
 func New(in io.Reader, out, errOut io.Writer) *cobra.Command {
 	a := &app{in: in, out: out, errOut: errOut}
 	root := &cobra.Command{
-		Use: "dscreg", Short: "Administer DSC Registry over HTTP",
-		Example:       "  dscreg get machines\n  dscreg apply -f registry.yaml\n  dscreg describe machine apphost01",
+		Use: "fleetcfg", Short: "Administer Fleet Config over HTTP",
+		Example:       "  fleetcfg get machines\n  fleetcfg apply -f fleet-config.yaml\n  fleetcfg describe machine apphost01",
 		SilenceErrors: true, SilenceUsage: true,
 		Version: fmt.Sprintf("%s (%s)", Version, Commit),
 	}
@@ -97,8 +97,8 @@ func New(in io.Reader, out, errOut io.Writer) *cobra.Command {
 		return nil
 	}
 	f := root.PersistentFlags()
-	f.StringVar(&a.contextName, "context", "", "Select a Registry context")
-	f.StringVar(&a.server, "server", "", "Override Registry URL")
+	f.StringVar(&a.contextName, "context", "", "Select a Fleet Config context")
+	f.StringVar(&a.server, "server", "", "Override Fleet Config URL")
 	f.StringVar(&a.keyFile, "api-key-file", "", "Read an API key from a protected file")
 	f.StringVar(&a.configPath, "config", "", "CLI configuration file")
 	f.StringVarP(&a.output, "output", "o", "table", "Output: table, wide, json, yaml, name (raw for report content)")
@@ -114,7 +114,7 @@ func New(in io.Reader, out, errOut io.Writer) *cobra.Command {
 	f.BoolVarP(&a.yes, "yes", "y", false, "Skip destructive-operation confirmation")
 	f.BoolVar(&a.ignoreNotFound, "ignore-not-found", false, "Ignore missing resources on deletion")
 	root.AddCommand(&cobra.Command{Use: "version", Short: "Print CLI version without contacting a server", Args: cobra.NoArgs, RunE: func(cmd *cobra.Command, _ []string) error {
-		_, err := fmt.Fprintf(a.out, "dscreg %s (%s)\n", Version, Commit)
+		_, err := fmt.Fprintf(a.out, "fleetcfg %s (%s)\n", Version, Commit)
 		return err
 	}})
 	root.AddCommand(&cobra.Command{Use: "ping", Short: "Check server readiness (does not validate administrator credentials)", Args: cobra.NoArgs, RunE: func(cmd *cobra.Command, _ []string) error {
@@ -130,7 +130,7 @@ func New(in io.Reader, out, errOut io.Writer) *cobra.Command {
 			return a.format(data, "readiness")
 		}
 		if !a.quiet {
-			_, err = fmt.Fprintln(a.out, "Registry is ready (administrator authentication not checked)")
+			_, err = fmt.Fprintln(a.out, "Fleet Config is ready (administrator authentication not checked)")
 		}
 		return err
 	}})
@@ -140,7 +140,7 @@ func New(in io.Reader, out, errOut io.Writer) *cobra.Command {
 	root.AddCommand(completionCommand(root))
 	// A resource help topic supplements the verb-oriented command tree.
 	root.AddCommand(&cobra.Command{Use: "configuration", Hidden: true, Short: "Machine-scoped desired configurations",
-		Long: "Use get, describe, apply, export, or delete configuration NAME --machine MACHINE.\nApply a plain DSC object with -f, or use dscreg apply -f for Registry manifests."})
+		Long: "Use get, describe, apply, export, or delete configuration NAME --machine MACHINE.\nApply a plain DSC object with -f, or use fleetcfg apply -f for Fleet Config manifests."})
 	return root
 }
 
@@ -175,6 +175,13 @@ func completionCommand(root *cobra.Command) *cobra.Command {
 	}}
 }
 
+func cliEnv(suffix string) string {
+	if value, ok := os.LookupEnv("FLEETCFG_" + suffix); ok {
+		return value
+	}
+	return os.Getenv("DSCREG_" + suffix)
+}
+
 func (a *app) client() (*client.Client, error) { return a.connection(true) }
 
 func (a *app) connection(auth bool) (*client.Client, error) {
@@ -187,12 +194,12 @@ func (a *app) connection(auth bool) (*client.Client, error) {
 	}
 	name := a.selectedContext(cfg)
 	selected, found := cfg.Contexts[name]
-	explicitContext := a.root.PersistentFlags().Changed("context") || os.Getenv("DSCREG_CONTEXT") != ""
+	explicitContext := a.root.PersistentFlags().Changed("context") || cliEnv("CONTEXT") != ""
 	if explicitContext && !found {
 		return nil, invalid("context %q does not exist", name)
 	}
 	server := selected.Server
-	if env := os.Getenv("DSCREG_SERVER"); env != "" {
+	if env := cliEnv("SERVER"); env != "" {
 		server = env
 	}
 	if a.root.PersistentFlags().Changed("server") {
@@ -205,8 +212,12 @@ func (a *app) connection(auth bool) (*client.Client, error) {
 	key := ""
 	if auth {
 		file := selected.CredentialFile
-		if env := os.Getenv("DSCREG_API_KEY_FILE"); env != "" {
-			file = env
+		envKey, envFile := os.Getenv("FLEETCFG_API_KEY"), os.Getenv("FLEETCFG_API_KEY_FILE")
+		if envKey == "" && envFile == "" {
+			envKey, envFile = cliEnv("API_KEY"), cliEnv("API_KEY_FILE")
+		}
+		if envFile != "" {
+			file = envFile
 		}
 		if a.root.PersistentFlags().Changed("api-key-file") {
 			file = a.keyFile
@@ -214,8 +225,8 @@ func (a *app) connection(auth bool) (*client.Client, error) {
 				return nil, invalid("--api-key-file cannot be empty")
 			}
 			key, err = readPrivate(file)
-		} else if env := os.Getenv("DSCREG_API_KEY"); env != "" {
-			key = env
+		} else if envKey != "" {
+			key = envKey
 		} else if file != "" {
 			key, err = readPrivate(file)
 		}
@@ -224,7 +235,7 @@ func (a *app) connection(auth bool) (*client.Client, error) {
 		}
 		key = strings.TrimSpace(key)
 		if key == "" {
-			return nil, invalid("administrator API key required; use auth login, DSCREG_API_KEY, or --api-key-file")
+			return nil, invalid("administrator API key required; use auth login, FLEETCFG_API_KEY, or --api-key-file")
 		}
 		if strings.ContainsAny(key, "\r\n\t ") {
 			return nil, invalid("API key contains invalid whitespace")
@@ -237,7 +248,7 @@ func (a *app) connection(auth bool) (*client.Client, error) {
 		fmt.Fprintln(a.errOut, "Warning: TLS certificate verification is disabled")
 	}
 	if a.verbose {
-		fmt.Fprintf(a.errOut, "Registry transport: %s; timeout: %s\n", u.Scheme, a.timeout)
+		fmt.Fprintf(a.errOut, "Fleet Config transport: %s; timeout: %s\n", u.Scheme, a.timeout)
 	}
 	c, err := client.New(server, key, a.timeout, a.tlsCA, a.insecure)
 	if err != nil {

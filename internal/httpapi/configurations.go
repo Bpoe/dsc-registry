@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Bpoe/dsc-registry/internal/database"
-	"github.com/Bpoe/dsc-registry/internal/desired"
+	"github.com/Bpoe/fleetcfg/internal/database"
+	"github.com/Bpoe/fleetcfg/internal/desired"
 )
 
 func (a *adminAPI) configurations(w http.ResponseWriter, r *http.Request) {

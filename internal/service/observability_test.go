@@ -10,12 +10,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Bpoe/dsc-registry/internal/database"
-	"github.com/Bpoe/dsc-registry/internal/report"
-	"github.com/Bpoe/dsc-registry/internal/reportstore"
-	"github.com/Bpoe/dsc-registry/internal/telemetry"
-	"github.com/Bpoe/dsc-registry/internal/testdb"
-	"github.com/Bpoe/dsc-registry/internal/testotel"
+	"github.com/Bpoe/fleetcfg/internal/database"
+	"github.com/Bpoe/fleetcfg/internal/report"
+	"github.com/Bpoe/fleetcfg/internal/reportstore"
+	"github.com/Bpoe/fleetcfg/internal/telemetry"
+	"github.com/Bpoe/fleetcfg/internal/testdb"
+	"github.com/Bpoe/fleetcfg/internal/testotel"
 	"github.com/google/uuid"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
@@ -63,29 +63,29 @@ func TestReportTelemetryBothEngines(t *testing.T) {
 		sizeSum += int64(len(serviceResult))
 		parent.End()
 		metrics := capture.Collect(t)
-		histogram := metrics["dscreg.report.ingest.duration"].Data.(metricdata.Histogram[float64])
+		histogram := metrics["fleetcfg.report.ingest.duration"].Data.(metricdata.Histogram[float64])
 		outcomes := map[string]uint64{}
 		for _, dp := range histogram.DataPoints {
 			if dp.Attributes.Len() != 1 {
 				t.Fatal("unexpected ingestion dimensions")
 			}
-			outcome, _ := dp.Attributes.Value("dscreg.report.ingest.outcome")
+			outcome, _ := dp.Attributes.Value("fleetcfg.report.ingest.outcome")
 			outcomes[outcome.AsString()] += dp.Count
 		}
 		if outcomes["created"] != 2 || outcomes["duplicate"] != 1 || outcomes["failed"] != 4 || len(outcomes) != 3 {
 			t.Fatal("ingestion classification/count", outcomes)
 		}
-		size := metrics["dscreg.report.size"].Data.(metricdata.Histogram[int64])
+		size := metrics["fleetcfg.report.size"].Data.(metricdata.Histogram[int64])
 		if len(size.DataPoints) != 1 || size.DataPoints[0].Count != 6 || size.DataPoints[0].Sum != sizeSum || size.DataPoints[0].Attributes.Len() != 0 {
 			t.Fatal("report envelope size/count incorrect", size)
 		}
-		publish := metrics["dscreg.report.publish.duration"].Data.(metricdata.Histogram[float64])
+		publish := metrics["fleetcfg.report.publish.duration"].Data.(metricdata.Histogram[float64])
 		if len(publish.DataPoints) != 1 || publish.DataPoints[0].Count != 6 || publish.DataPoints[0].Attributes.Len() != 0 {
 			t.Fatal("publication must be once per parsed attempt")
 		}
 		custom := 0
 		for name := range metrics {
-			if strings.HasPrefix(name, "dscreg.") {
+			if strings.HasPrefix(name, "fleetcfg.") {
 				custom++
 			}
 		}
@@ -137,8 +137,8 @@ func TestPublicationTimingExcludesFilesystem(t *testing.T) {
 		t.Fatal(err)
 	}
 	metrics := capture.Collect(t)
-	ingest := metrics["dscreg.report.ingest.duration"].Data.(metricdata.Histogram[float64]).DataPoints[0]
-	publication := metrics["dscreg.report.publish.duration"].Data.(metricdata.Histogram[float64]).DataPoints[0]
+	ingest := metrics["fleetcfg.report.ingest.duration"].Data.(metricdata.Histogram[float64]).DataPoints[0]
+	publication := metrics["fleetcfg.report.publish.duration"].Data.(metricdata.Histogram[float64]).DataPoints[0]
 	if ingest.Sum-publication.Sum < .025 {
 		t.Fatal("publication included filesystem delay")
 	}
@@ -197,13 +197,13 @@ func TestPublicationRetryRecordsOneLogicalMeasurement(t *testing.T) {
 			t.Fatalf("retry failed: %+v, %v", result, err)
 		}
 		metrics := capture.Collect(t)
-		for _, name := range []string{"dscreg.report.ingest.duration", "dscreg.report.publish.duration"} {
+		for _, name := range []string{"fleetcfg.report.ingest.duration", "fleetcfg.report.publish.duration"} {
 			histogram := metrics[name].Data.(metricdata.Histogram[float64])
 			if len(histogram.DataPoints) != 1 || histogram.DataPoints[0].Count != 1 {
 				t.Fatal("retry recorded multiple logical attempts", name, histogram)
 			}
 		}
-		retryMetric := metrics["dscreg.report.publish.retries"].Data.(metricdata.Sum[int64]).DataPoints[0]
+		retryMetric := metrics["fleetcfg.report.publish.retries"].Data.(metricdata.Sum[int64]).DataPoints[0]
 		if retryMetric.Value != 1 || retryMetric.Attributes.Len() != 0 {
 			t.Fatal("incorrect publication retry metric", retryMetric)
 		}

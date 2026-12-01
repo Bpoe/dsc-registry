@@ -1,47 +1,54 @@
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
-  <Package Name="DSC Registry" Manufacturer="DSC Registry contributors"
+  <Package Name="Fleet Config" Manufacturer="Fleet Config contributors"
            Version="$(var.ProductVersion)" UpgradeCode="{B1A10519-46A9-4C27-8051-97987B228384}"
            Scope="perMachine" InstallerVersion="500" Language="1033">
-    <SummaryInformation Description="dscregd $(var.ReleaseVersion) Windows x64 installer" />
-    <MajorUpgrade DowngradeErrorMessage="A newer version of DSC Registry is already installed."
+    <SummaryInformation Description="fleetcfgd $(var.ReleaseVersion) Windows x64 installer" />
+    <MajorUpgrade DowngradeErrorMessage="A newer version of Fleet Config is already installed."
                   Schedule="afterInstallInitialize" />
+    <Property Id="LEGACYSERVICE" Secure="yes">
+      <RegistrySearch Id="LegacyService" Root="HKLM"
+                      Key="SYSTEM\CurrentControlSet\Services\dscregd" Name="ImagePath" Type="raw" />
+    </Property>
+    <Launch Condition="Installed OR WIX_UPGRADE_DETECTED OR NOT LEGACYSERVICE"
+            Message="Remove the manually installed dscregd service before installing fleetcfgd." />
     <MediaTemplate EmbedCab="yes" />
     <Property Id="ARPNOMODIFY" Value="1" />
     <StandardDirectory Id="ProgramFiles64Folder">
-      <Directory Id="INSTALLFOLDER" Name="dscregd">
-        <Component Id="Daemon" Guid="{5D1F6D3E-8D11-4C26-AEAE-027455923A73}" Bitness="always64">
-          <File Id="DaemonFile" Source="$(var.BinaryPath)" Name="dscregd.exe" KeyPath="yes"
+      <Directory Id="INSTALLFOLDER" Name="fleetcfgd">
+        <Component Id="Daemon" Guid="{933C7EB6-F1D3-4ABD-B637-E9886AD572AD}" Bitness="always64">
+          <File Id="DaemonFile" Source="$(var.BinaryPath)" Name="fleetcfgd.exe" KeyPath="yes"
                 DefaultVersion="$(var.ProductVersion).0" DefaultLanguage="0" />
           <!-- Manual start: operators must review configuration and bootstrap privately first. -->
-          <ServiceInstall Id="RegistryService" Name="dscregd" DisplayName="DSC Registry"
+          <ServiceInstall Id="RegistryService" Name="fleetcfgd" DisplayName="Fleet Config"
                           Description="Delivers machine-scoped DSC configuration and stores execution reports."
                           Type="ownProcess" Start="demand" ErrorControl="normal"
                           Account="NT AUTHORITY\LocalService" Vital="yes"
                           Arguments='-config "[DATAFOLDER]config.json"' />
-          <ServiceControl Id="RegistryControl" Name="dscregd" Stop="both" Remove="uninstall" Wait="yes" />
+          <ServiceControl Id="RegistryControl" Name="fleetcfgd" Stop="both" Remove="uninstall" Wait="yes" />
         </Component>
-        <Component Id="CLI" Guid="{A92DE784-0BE4-43BA-9358-77AB251A2A1E}" Bitness="always64">
-          <File Id="CliFile" Source="$(var.CliBinaryPath)" Name="dscreg.exe" KeyPath="yes"
+        <Component Id="CLI" Guid="{508A092C-BA25-48C8-9669-FFE64DD32CE0}" Bitness="always64">
+          <File Id="CliFile" Source="$(var.CliBinaryPath)" Name="fleetcfg.exe" KeyPath="yes"
                 DefaultVersion="$(var.ProductVersion).0" DefaultLanguage="0" />
           <Environment Id="CliPath" Name="PATH" Value="[INSTALLFOLDER]" Action="set"
                        Part="last" System="yes" />
         </Component>
-        <Component Id="Documentation" Guid="{66AA4799-B00E-4579-A426-9B9423346BDB}" Bitness="always64">
+        <Component Id="Documentation" Guid="{4BDF9C2C-1A97-4EA4-8B4E-C7B71C55F5D5}" Bitness="always64">
           <File Source="$(sys.SOURCEFILEDIR)..\..\..\LICENSE" KeyPath="yes" />
           <File Source="$(sys.SOURCEFILEDIR)..\..\..\README.md" />
           <File Source="$(sys.SOURCEFILEDIR)..\config.example.json" />
         </Component>
         <Directory Id="DOCSFOLDER" Name="docs">
-          <Component Id="Operations" Guid="{E2C986E8-3CD9-464E-8BD0-E210B1199A2A}" Bitness="always64">
+          <Component Id="Operations" Guid="{09302860-A4FC-48E5-B5FA-B9C4D95268C1}" Bitness="always64">
             <File Source="$(sys.SOURCEFILEDIR)..\..\..\docs\operations.md" KeyPath="yes" />
             <File Source="$(sys.SOURCEFILEDIR)..\..\..\docs\api.md" />
             <File Source="$(sys.SOURCEFILEDIR)..\..\..\docs\design.md" />
             <File Source="$(sys.SOURCEFILEDIR)..\..\..\docs\implementation-plan.md" />
             <File Source="$(sys.SOURCEFILEDIR)..\..\..\docs\cli.md" />
+            <File Source="$(sys.SOURCEFILEDIR)..\..\..\docs\migration.md" />
           </Component>
         </Directory>
-        <Component Id="EventSource" Guid="{A70F8F98-4327-4C94-B311-9DB159323AE5}" Bitness="always64">
-          <RegistryKey Root="HKLM" Key="SYSTEM\CurrentControlSet\Services\EventLog\Application\dscregd"
+        <Component Id="EventSource" Guid="{3177BD49-1ABA-4B55-85CD-20F6504DD1D2}" Bitness="always64">
+          <RegistryKey Root="HKLM" Key="SYSTEM\CurrentControlSet\Services\EventLog\Application\fleetcfgd"
                        ForceDeleteOnUninstall="yes">
             <RegistryValue Name="EventMessageFile" Type="expandable"
                            Value="[System64Folder]EventCreate.exe" KeyPath="yes" />
@@ -52,14 +59,14 @@
       </Directory>
     </StandardDirectory>
     <StandardDirectory Id="CommonAppDataFolder">
-      <Directory Id="DATAFOLDER" Name="dscregd">
-        <Component Id="DataDirectory" Guid="{CEB9E949-E9B6-4566-A755-BB623763AD19}" Bitness="always64" Permanent="yes">
+      <Directory Id="DATAFOLDER" Name="fleetcfgd">
+        <Component Id="DataDirectory" Guid="{3646AB88-154A-41BF-8F07-5372606FD419}" Bitness="always64" Permanent="yes">
           <CreateFolder>
             <PermissionEx Sddl="O:SYG:SYD:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;FA;;;LS)" />
           </CreateFolder>
         </Component>
         <Directory Id="REPORTSFOLDER" Name="reports">
-          <Component Id="ReportsDirectory" Guid="{93B51C42-2B73-4C7F-BA5A-37B52C87AC34}" Bitness="always64" Permanent="yes">
+          <Component Id="ReportsDirectory" Guid="{E9849CA9-8D2E-4180-A4EA-1BE57569BCDA}" Bitness="always64" Permanent="yes">
             <CreateFolder>
               <PermissionEx Sddl="O:SYG:SYD:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;FA;;;LS)" />
             </CreateFolder>
@@ -67,7 +74,7 @@
         </Directory>
       </Directory>
     </StandardDirectory>
-    <Feature Id="Complete" Title="DSC Registry" Level="1">
+    <Feature Id="Complete" Title="Fleet Config" Level="1">
       <ComponentRef Id="Daemon" />
       <ComponentRef Id="CLI" />
       <ComponentRef Id="Documentation" />

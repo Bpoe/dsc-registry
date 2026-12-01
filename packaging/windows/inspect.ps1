@@ -5,7 +5,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $productVersion = & "$PSScriptRoot\msi\version.ps1" -Version $Version
-$msi = (Resolve-Path -LiteralPath (Join-Path $PackageDirectory "dscregd-$Version-windows-amd64.msi")).Path
+$msi = (Resolve-Path -LiteralPath (Join-Path $PackageDirectory "fleetcfgd-$Version-windows-amd64.msi")).Path
 $installer = New-Object -ComObject WindowsInstaller.Installer
 $database = $installer.OpenDatabase($msi, 0)
 function Read-Row([string] $Query, [int] $Columns = 1) {
@@ -30,7 +30,7 @@ try {
     $value = Read-Row "SELECT ``Value`` FROM ``Property`` WHERE ``Property`` = 'ProductVersion'"
     if ($value[0] -cne $productVersion) { throw 'MSI product version mismatch.' }
     $cli = Read-Row "SELECT ``Component_``, ``FileName`` FROM ``File`` WHERE ``File`` = 'CliFile'" 2
-    if ($cli[0] -cne 'CLI' -or $cli[1].Split('|')[-1] -cne 'dscreg.exe') {
+    if ($cli[0] -cne 'CLI' -or $cli[1].Split('|')[-1] -cne 'fleetcfg.exe') {
         throw 'MSI must include the standalone CLI in its own component.'
     }
     $path = Read-Row "SELECT ``Name``, ``Value``, ``Component_`` FROM ``Environment`` WHERE ``Environment`` = 'CliPath'" 3
@@ -39,12 +39,12 @@ try {
         throw 'MSI must append the CLI install directory to the machine PATH.'
     }
     $service = Read-Row 'SELECT `Name`, `ServiceType`, `StartType`, `StartName`, `Arguments` FROM `ServiceInstall`' 5
-    if ($service[0] -cne 'dscregd' -or $service[1] -ne '16' -or $service[2] -ne '3' -or
+    if ($service[0] -cne 'fleetcfgd' -or $service[1] -ne '16' -or $service[2] -ne '3' -or
         $service[3] -cne 'NT AUTHORITY\LocalService' -or $service[4] -cne '-config "[DATAFOLDER]config.json"') {
         throw 'MSI must register a manual-start LocalService SCM service with explicit configuration.'
     }
     $control = Read-Row 'SELECT `Name`, `Event`, `Wait` FROM `ServiceControl`' 3
-    if ($control[0] -cne 'dscregd' -or $control[1] -ne '162' -or $control[2] -ne '1') {
+    if ($control[0] -cne 'fleetcfgd' -or $control[1] -ne '162' -or $control[2] -ne '1') {
         throw 'MSI must stop the service on install/uninstall, wait and remove on uninstall only.'
     }
     foreach ($folder in @('DATAFOLDER', 'REPORTSFOLDER')) {

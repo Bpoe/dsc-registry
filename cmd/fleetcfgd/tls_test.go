@@ -23,9 +23,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Bpoe/dsc-registry/internal/config"
-	"github.com/Bpoe/dsc-registry/internal/database"
-	"github.com/Bpoe/dsc-registry/internal/testdb"
+	"github.com/Bpoe/fleetcfg/internal/config"
+	"github.com/Bpoe/fleetcfg/internal/database"
+	"github.com/Bpoe/fleetcfg/internal/testdb"
 )
 
 func testTLSCertificate(t *testing.T) (*config.TLSSettings, *x509.CertPool) {

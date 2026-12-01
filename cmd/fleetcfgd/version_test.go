@@ -8,7 +8,7 @@ import (
 func TestPrintVersion(t *testing.T) {
 	for _, flag := range []string{"-version", "--version"} {
 		var output bytes.Buffer
-		if !printVersion([]string{flag}, &output) || output.String() != "dscregd "+version+" ("+commit+")\n" {
+		if !printVersion([]string{flag}, &output) || output.String() != "fleetcfgd "+version+" ("+commit+")\n" {
 			t.Fatalf("unexpected version output: %q", output.String())
 		}
 	}

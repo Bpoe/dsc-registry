@@ -6,7 +6,7 @@ import (
 	"strings"
 	"text/tabwriter"
 
-	"github.com/Bpoe/dsc-registry/internal/clidoc"
+	"github.com/Bpoe/fleetcfg/internal/clidoc"
 )
 
 func (a *app) format(value any, resource string) error {

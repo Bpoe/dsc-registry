@@ -17,11 +17,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Bpoe/dsc-registry/internal/apikey"
-	"github.com/Bpoe/dsc-registry/internal/database"
-	"github.com/Bpoe/dsc-registry/internal/desired"
-	"github.com/Bpoe/dsc-registry/internal/service"
-	"github.com/Bpoe/dsc-registry/internal/testdb"
+	"github.com/Bpoe/fleetcfg/internal/apikey"
+	"github.com/Bpoe/fleetcfg/internal/database"
+	"github.com/Bpoe/fleetcfg/internal/desired"
+	"github.com/Bpoe/fleetcfg/internal/service"
+	"github.com/Bpoe/fleetcfg/internal/testdb"
 )
 
 const (

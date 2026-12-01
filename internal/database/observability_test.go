@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Bpoe/dsc-registry/internal/testdb"
-	"github.com/Bpoe/dsc-registry/internal/testotel"
+	"github.com/Bpoe/fleetcfg/internal/testdb"
+	"github.com/Bpoe/fleetcfg/internal/testotel"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/sdk/metric/metricdata"
 )

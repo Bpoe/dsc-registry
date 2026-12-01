@@ -46,13 +46,13 @@ def main():
     root = Path(__file__).resolve().parents[1]
     project = "dscdemo" + uuid.uuid4().hex[:12]
     run(["docker", "image", "inspect", args.image])
-    env = dict(os.environ, COMPOSE_PROJECT_NAME=project, DSCREGISTRY_DEMO_IMAGE=args.image)
+    env = dict(os.environ, COMPOSE_PROJECT_NAME=project, FLEETCFG_DEMO_IMAGE=args.image)
     command = ["docker", "compose", "-p", project, "-f", str(root / "deploy" / "compose.demo.yml")]
     nfs_child = None
     started = False
     with tempfile.TemporaryDirectory(prefix="dscdemo-") as scratch:
         scratch = Path(scratch)
-        env["DSCREGISTRY_DEMO_CERT_DIR"] = str(scratch)
+        env["FLEETCFG_DEMO_CERT_DIR"] = str(scratch)
         try:
             if args.nfs_root:
                 require(os.getuid() != 0, "run NFS verification as a non-root report owner")
@@ -60,14 +60,14 @@ def main():
                 fs = run(["findmnt", "-n", "-T", str(parent), "-o", "FSTYPE"]).strip()
                 require(fs in (b"nfs", b"nfs4"), "NFS mode requires a real host nfs/nfs4 mount")
                 nfs_child = Path(tempfile.mkdtemp(prefix=project + "-", dir=parent))
-                env["DSCREGISTRY_DEMO_USER"] = f"{os.getuid()}:{os.getgid()}"
+                env["FLEETCFG_DEMO_USER"] = f"{os.getuid()}:{os.getgid()}"
                 override = scratch / "nfs.json"
                 override.write_text(json.dumps({"services": {
                     name: {"volumes": [{"type": "bind", "source": str(nfs_child), "target": "/reports"}]}
                     for name in ("api1", "api2")}}), encoding="utf-8")
                 command += ["-f", str(override)]
             else:
-                env["DSCREGISTRY_DEMO_USER"] = "65532:65532"
+                env["FLEETCFG_DEMO_USER"] = "65532:65532"
 
             def compose(*args, data=None, timeout=120):
                 return run(command + list(args), data=data, env=env, timeout=timeout)
@@ -79,8 +79,8 @@ def main():
             def await_report_cleanup():
                 deadline = time.monotonic() + 45
                 while time.monotonic() < deadline:
-                    empty = compose("exec", "-T", "postgres", "psql", "-U", "registry",
-                                    "-d", "registry", "-Atq", "-v", "ON_ERROR_STOP=1",
+                    empty = compose("exec", "-T", "postgres", "psql", "-U", "fleetcfg",
+                                    "-d", "fleetcfg", "-Atq", "-v", "ON_ERROR_STOP=1",
                                     "-c", "SELECT NOT EXISTS (SELECT 1 FROM report_file_cleanup)",
                                     timeout=10).strip()
                     if empty == b"t":
@@ -95,7 +95,7 @@ def main():
 
             run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes",
                  "-keyout", str(scratch / "server.key"), "-out", str(scratch / "server.crt"),
-                 "-days", "1", "-subj", "/CN=registry-demo",
+                 "-days", "1", "-subj", "/CN=fleetcfg-demo",
                  "-addext", "subjectAltName=IP:127.0.0.1"])
             os.chmod(scratch / "server.key", 0o600)
             tls = ssl.create_default_context(cafile=str(scratch / "server.crt"))
@@ -117,7 +117,7 @@ def main():
 
             def expect(base, path, status, **kwargs):
                 result = request(base, path, **kwargs)
-                require(result[0] == status, "HTTP status did not match the expected recovery contract")
+                require(result[0] == status, f"{path} returned HTTP {result[0]}, expected {status}")
                 return result
 
             def ready(base, label="TLS edge"):
@@ -136,7 +136,7 @@ def main():
             compose("up", "-d", "--wait", "postgres")
             bootstrap = json.loads(compose(
                 "run", "--rm", "--no-deps", "api1", "bootstrap", "-database-engine=postgres",
-                "-database-dsn=postgres://registry:demo-only-password@postgres/registry?sslmode=disable"))
+                "-database-dsn=postgres://fleetcfg:demo-only-password@postgres/fleetcfg?sslmode=disable"))
             admin = bootstrap["key"]
             compose("up", "-d", "api1", "api2", "proxy")
             base = endpoint("proxy", 8443, "https")
@@ -228,7 +228,7 @@ def main():
 
             print("Checking cold paired backup/restore and persisted credential recovery", flush=True)
             compose("stop", "-t", "20", "api1", "api2")
-            dump = compose("exec", "-T", "postgres", "pg_dump", "-U", "registry", "-d", "registry",
+            dump = compose("exec", "-T", "postgres", "pg_dump", "-U", "fleetcfg", "-d", "fleetcfg",
                            "--clean", "--if-exists", "--no-owner")
             archive = storage("tar -C /reports -cf - .")
             restart_apis()
@@ -243,7 +243,7 @@ def main():
                     "post-backup report was not replaced")
             await_report_cleanup()
             compose("stop", "-t", "20", "api1", "api2")
-            compose("exec", "-T", "postgres", "psql", "-U", "registry", "-d", "registry",
+            compose("exec", "-T", "postgres", "psql", "-U", "fleetcfg", "-d", "fleetcfg",
                     "-v", "ON_ERROR_STOP=1", data=dump)
             storage("tar -C /reports -xf -", data=archive)
             restart_apis()

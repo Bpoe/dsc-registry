@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Bpoe/dsc-registry/internal/testdb"
+	"github.com/Bpoe/fleetcfg/internal/testdb"
 )
 
 func openTestDB(t *testing.T, path string) *sql.DB {

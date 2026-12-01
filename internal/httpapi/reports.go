@@ -5,10 +5,10 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/Bpoe/dsc-registry/internal/database"
-	"github.com/Bpoe/dsc-registry/internal/report"
-	"github.com/Bpoe/dsc-registry/internal/service"
-	"github.com/Bpoe/dsc-registry/internal/telemetry"
+	"github.com/Bpoe/fleetcfg/internal/database"
+	"github.com/Bpoe/fleetcfg/internal/report"
+	"github.com/Bpoe/fleetcfg/internal/service"
+	"github.com/Bpoe/fleetcfg/internal/telemetry"
 	"go.opentelemetry.io/otel/trace"
 )
 

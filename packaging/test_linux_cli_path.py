@@ -14,7 +14,7 @@ class LinuxCLIPathTest(unittest.TestCase):
         self.root = Path(directory.name)
         self.bin = self.root / "bin"
         self.bin.mkdir()
-        self.cli = self.bin / "dscreg"
+        self.cli = self.bin / "fleetcfg"
         self.cli.write_text("#!/bin/sh\nexit 0\n")
         self.cli.chmod(0o755)
         self.script = Path(__file__).parent / "linux" / "test-install.sh"
@@ -22,7 +22,7 @@ class LinuxCLIPathTest(unittest.TestCase):
     def check_path(self, directory):
         return subprocess.run(
             [shutil.which("bash"), "-c",
-             'source "$1"; verify_cli_on_path "$2"; command -v dscreg',
+             'source "$1"; verify_cli_on_path "$2"; command -v fleetcfg',
              "test", str(self.script.resolve()), str(self.cli)],
             env={**os.environ, "PATH": str(directory)}, capture_output=True, text=True,
             timeout=10,
@@ -38,16 +38,16 @@ class LinuxCLIPathTest(unittest.TestCase):
         alias.symlink_to(self.bin, target_is_directory=True)
         result = self.check_path(alias)
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(result.stdout.strip(), str(alias / "dscreg"))
+        self.assertEqual(result.stdout.strip(), str(alias / "fleetcfg"))
 
     def test_different_cli_on_path_is_rejected(self):
         other = self.root / "other"
         other.mkdir()
-        shutil.copyfile(self.cli, other / "dscreg")
-        (other / "dscreg").chmod(0o755)
+        shutil.copyfile(self.cli, other / "fleetcfg")
+        (other / "fleetcfg").chmod(0o755)
         result = self.check_path(other)
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("does not resolve dscreg to the installed executable", result.stderr)
+        self.assertIn("does not resolve fleetcfg to the installed executable", result.stderr)
 
     def test_missing_cli_is_rejected(self):
         result = self.check_path(self.root)

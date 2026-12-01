@@ -1,5 +1,5 @@
 **
 # Reincluding a parent directory would also include its other contents.
-!dist/container/amd64/dscregd
-!dist/container/arm64/dscregd
-dist/container/*/dscregd/**
+!dist/container/amd64/fleetcfgd
+!dist/container/arm64/fleetcfgd
+dist/container/*/fleetcfgd/**

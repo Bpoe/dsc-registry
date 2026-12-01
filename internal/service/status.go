@@ -3,8 +3,8 @@ package service
 import (
 	"context"
 
-	"github.com/Bpoe/dsc-registry/internal/database"
-	"github.com/Bpoe/dsc-registry/internal/report"
+	"github.com/Bpoe/fleetcfg/internal/database"
+	"github.com/Bpoe/fleetcfg/internal/report"
 )
 
 type MachineConfigurationStatus struct {

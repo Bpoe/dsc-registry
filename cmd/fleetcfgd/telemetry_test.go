@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Bpoe/dsc-registry/internal/config"
+	"github.com/Bpoe/fleetcfg/internal/config"
 )
 
 func TestRunServesRequestsDuringLogExporterOutage(t *testing.T) {

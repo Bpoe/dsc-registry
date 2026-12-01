@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Bpoe/dsc-registry/internal/telemetry"
-	"github.com/Bpoe/dsc-registry/internal/testotel"
+	"github.com/Bpoe/fleetcfg/internal/telemetry"
+	"github.com/Bpoe/fleetcfg/internal/testotel"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/codes"
 	"go.opentelemetry.io/otel/sdk/metric/metricdata"
@@ -39,11 +39,11 @@ func TestStorageOperationMeasurements(t *testing.T) {
 			if (err == nil) != (stage == "success") {
 				t.Fatalf("wrong outcome: %v", err)
 			}
-			histogram := capture.Collect(t)["dscreg.report.storage.operation.duration"].Data.(metricdata.Histogram[float64])
+			histogram := capture.Collect(t)["fleetcfg.report.storage.operation.duration"].Data.(metricdata.Histogram[float64])
 			counts := map[string]uint64{}
 			failures := map[string]string{}
 			for _, dp := range histogram.DataPoints {
-				operation, _ := dp.Attributes.Value("dscreg.storage.operation")
+				operation, _ := dp.Attributes.Value("fleetcfg.storage.operation")
 				counts[operation.AsString()] += dp.Count
 				if e, ok := dp.Attributes.Value("error.type"); ok {
 					failures[operation.AsString()] = e.AsString()
@@ -52,7 +52,7 @@ func TestStorageOperationMeasurements(t *testing.T) {
 					t.Fatal("negative operation duration")
 				}
 				for _, a := range dp.Attributes.ToSlice() {
-					if a.Key != "dscreg.storage.operation" && a.Key != "error.type" {
+					if a.Key != "fleetcfg.storage.operation" && a.Key != "error.type" {
 						t.Fatal("unexpected metric dimension", a)
 					}
 				}
@@ -145,10 +145,10 @@ func TestStorageMeasuresBlockedSyncReadDeleteAndCancellation(t *testing.T) {
 	if _, err := store.Read(context.Background(), key, 100); !errors.Is(err, os.ErrNotExist) {
 		t.Fatal(err)
 	}
-	histogram := capture.Collect(t)["dscreg.report.storage.operation.duration"].Data.(metricdata.Histogram[float64])
+	histogram := capture.Collect(t)["fleetcfg.report.storage.operation.duration"].Data.(metricdata.Histogram[float64])
 	operations := map[string]uint64{}
 	for _, dp := range histogram.DataPoints {
-		op, _ := dp.Attributes.Value("dscreg.storage.operation")
+		op, _ := dp.Attributes.Value("fleetcfg.storage.operation")
 		operations[op.AsString()] += dp.Count
 		if op.AsString() == "stat" || op.AsString() == "delete" {
 			if _, ok := dp.Attributes.Value("error.type"); ok {
@@ -165,7 +165,7 @@ func TestStorageMeasuresBlockedSyncReadDeleteAndCancellation(t *testing.T) {
 	canceled, cancel := context.WithCancel(context.Background())
 	cancel()
 	_, _ = store.Write(canceled, []byte(`{}`))
-	after := capture.Collect(t)["dscreg.report.storage.operation.duration"].Data.(metricdata.Histogram[float64])
+	after := capture.Collect(t)["fleetcfg.report.storage.operation.duration"].Data.(metricdata.Histogram[float64])
 	var beforeCount, afterCount uint64
 	for _, dp := range histogram.DataPoints {
 		beforeCount += dp.Count
@@ -204,10 +204,10 @@ func TestReadStatFailureTelemetry(t *testing.T) {
 	if !errors.Is(err, os.ErrClosed) {
 		t.Fatal("Stat failure was not preserved", err)
 	}
-	histogram := capture.Collect(t)["dscreg.report.storage.operation.duration"].Data.(metricdata.Histogram[float64])
+	histogram := capture.Collect(t)["fleetcfg.report.storage.operation.duration"].Data.(metricdata.Histogram[float64])
 	var statCount, readCount, closeCount uint64
 	for _, dp := range histogram.DataPoints {
-		op, _ := dp.Attributes.Value("dscreg.storage.operation")
+		op, _ := dp.Attributes.Value("fleetcfg.storage.operation")
 		switch op.AsString() {
 		case "stat":
 			statCount += dp.Count

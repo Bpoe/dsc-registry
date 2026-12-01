@@ -7,7 +7,7 @@ import (
 	"os"
 	"time"
 
-	"github.com/Bpoe/dsc-registry/internal/telemetry"
+	"github.com/Bpoe/fleetcfg/internal/telemetry"
 	"github.com/google/uuid"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/metric"
@@ -120,11 +120,11 @@ func (s *Service) processReportCleanup(ctx context.Context) (n int, err error) {
 		}
 		removeErr := s.files.Remove(item.Path)
 		if removeErr == nil || errors.Is(removeErr, os.ErrNotExist) {
-			s.metrics.cleanupAttempts.Add(ctx, 1, metric.WithAttributes(attribute.String("dscreg.report.cleanup.outcome", "success")))
+			s.metrics.cleanupAttempts.Add(ctx, 1, metric.WithAttributes(attribute.String("fleetcfg.report.cleanup.outcome", "success")))
 			completed = append(completed, item.Path)
 			continue
 		}
-		s.metrics.cleanupAttempts.Add(ctx, 1, metric.WithAttributes(attribute.String("dscreg.report.cleanup.outcome", "failure")))
+		s.metrics.cleanupAttempts.Add(ctx, 1, metric.WithAttributes(attribute.String("fleetcfg.report.cleanup.outcome", "failure")))
 		failedCount++
 		if firstRemoveErr == nil {
 			failedPath, firstRemoveErr = item.Path, removeErr

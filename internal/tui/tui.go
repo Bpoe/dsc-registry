@@ -8,7 +8,7 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"github.com/Bpoe/dsc-registry/internal/client"
+	"github.com/Bpoe/fleetcfg/internal/client"
 	"github.com/gdamore/tcell/v2"
 	"github.com/rivo/tview"
 )
@@ -106,7 +106,7 @@ func newBrowser(ctx context.Context, c *client.Client, label string) *browser {
 	b.report.SetBorder(true).SetTitle(" Latest retained report ")
 	machine := tview.NewFlex().SetDirection(tview.FlexRow).AddItem(b.summary, 9, 0, false).AddItem(b.configurations, 0, 1, true)
 	b.pages.AddPage(pageNames[0], b.machines, true, true).AddPage(pageNames[1], machine, true, false).AddPage(pageNames[2], b.configuration, true, false).AddPage(pageNames[3], b.report, true, false)
-	title := b.header.SetText(safe("DSC Registry | Context: " + label + " | browse & delete\nServer: " + c.ServerURL()))
+	title := b.header.SetText(safe("Fleet Config | Context: " + label + " | browse & delete\nServer: " + c.ServerURL()))
 	root := tview.NewFlex().SetDirection(tview.FlexRow).AddItem(title, 4, 0, false).AddItem(b.pages, 0, 1, true).AddItem(b.footer, 4, 0, false)
 	b.app.SetRoot(root, true)
 	b.machines.SetSelectedFunc(func(row, col int) {
@@ -413,7 +413,7 @@ func errorMessage(err error) string {
 	if remote, ok := err.(*client.Error); ok {
 		switch remote.Status {
 		case 401, 403:
-			return "Registry denied access. Check administrator credentials and permissions."
+			return "Fleet Config denied access. Check administrator credentials and permissions."
 		case 404:
 			return "The machine, configuration, or retained report no longer exists. Go back and refresh."
 		}

@@ -10,17 +10,17 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Bpoe/dsc-registry/internal/client"
-	"github.com/Bpoe/dsc-registry/internal/config"
-	"github.com/Bpoe/dsc-registry/internal/desired"
+	"github.com/Bpoe/fleetcfg/internal/client"
+	"github.com/Bpoe/fleetcfg/internal/config"
+	"github.com/Bpoe/fleetcfg/internal/desired"
 	"github.com/google/uuid"
 	"github.com/spf13/cobra"
 )
 
 func (a *app) addResources(root *cobra.Command) {
-	get := &cobra.Command{Use: "get", Short: "Get Registry resources"}
-	create := &cobra.Command{Use: "create", Short: "Create a Registry resource"}
-	del := &cobra.Command{Use: "delete", Short: "Delete a Registry resource"}
+	get := &cobra.Command{Use: "get", Short: "Get Fleet Config resources"}
+	create := &cobra.Command{Use: "create", Short: "Create a Fleet Config resource"}
+	del := &cobra.Command{Use: "delete", Short: "Delete a Fleet Config resource"}
 	root.AddCommand(get, create, del)
 	a.addGet(get)
 	a.addCreate(create)
@@ -51,21 +51,21 @@ func addResourceHelp(root *cobra.Command) {
 		"apply": "Apply", "export": "Export", "describe": "Describe",
 	}
 	examples := map[string]string{
-		"get/machines":              "dscreg get machines\ndscreg get machine apphost01 -o json",
-		"get/configurations":        "dscreg get configurations --machine apphost01\ndscreg get configuration docker --machine apphost01 -o yaml",
-		"get/status":                "dscreg get status --machine apphost01\ndscreg get status --machine apphost01 --configuration docker",
-		"get/reports":               "dscreg get reports --machine apphost01\ndscreg get report --machine apphost01 --configuration docker --latest --content -o raw",
-		"get/api-keys":              "dscreg get api-keys --machine apphost01\ndscreg get api-keys --admin 550e8400-e29b-41d4-a716-446655440000",
-		"create/machine":            "dscreg create machine apphost01",
-		"create/registration-token": "dscreg create registration-token --ttl 30m\ndscreg create registration-token --save-key-to registration-token",
-		"create/api-key":            "dscreg create api-key --machine apphost01 --description \"sync credential\" --save-key-to machine-key",
-		"delete/machine":            "dscreg delete machine apphost01 --yes",
-		"delete/configuration":      "dscreg delete configuration docker --machine apphost01 --yes",
-		"delete/api-key":            "dscreg delete api-key k_KEY_ID --machine apphost01 --yes",
-		"describe/machine":          "dscreg describe machine apphost01",
-		"describe/configuration":    "dscreg describe configuration docker --machine apphost01",
-		"export/configuration":      "dscreg export configuration docker --machine apphost01 -o yaml\ndscreg export configuration docker --machine apphost01 --file docker.json --parameters-file docker.parameters.json",
-		"apply/configuration":       "dscreg apply configuration docker --machine apphost01 -f docker.yaml\ndscreg apply configuration docker --machine apphost01 -f docker.yaml --parameters-file docker.parameters.yaml --dry-run=client",
+		"get/machines":              "fleetcfg get machines\nfleetcfg get machine apphost01 -o json",
+		"get/configurations":        "fleetcfg get configurations --machine apphost01\nfleetcfg get configuration docker --machine apphost01 -o yaml",
+		"get/status":                "fleetcfg get status --machine apphost01\nfleetcfg get status --machine apphost01 --configuration docker",
+		"get/reports":               "fleetcfg get reports --machine apphost01\nfleetcfg get report --machine apphost01 --configuration docker --latest --content -o raw",
+		"get/api-keys":              "fleetcfg get api-keys --machine apphost01\nfleetcfg get api-keys --admin 550e8400-e29b-41d4-a716-446655440000",
+		"create/machine":            "fleetcfg create machine apphost01",
+		"create/registration-token": "fleetcfg create registration-token --ttl 30m\nfleetcfg create registration-token --save-key-to registration-token",
+		"create/api-key":            "fleetcfg create api-key --machine apphost01 --description \"sync credential\" --save-key-to machine-key",
+		"delete/machine":            "fleetcfg delete machine apphost01 --yes",
+		"delete/configuration":      "fleetcfg delete configuration docker --machine apphost01 --yes",
+		"delete/api-key":            "fleetcfg delete api-key k_KEY_ID --machine apphost01 --yes",
+		"describe/machine":          "fleetcfg describe machine apphost01",
+		"describe/configuration":    "fleetcfg describe configuration docker --machine apphost01",
+		"export/configuration":      "fleetcfg export configuration docker --machine apphost01 -o yaml\nfleetcfg export configuration docker --machine apphost01 --file docker.json --parameters-file docker.parameters.json",
+		"apply/configuration":       "fleetcfg apply configuration docker --machine apphost01 -f docker.yaml\nfleetcfg apply configuration docker --machine apphost01 -f docker.yaml --parameters-file docker.parameters.yaml --dry-run=client",
 	}
 	for _, verb := range root.Commands() {
 		action, ok := verbs[verb.Name()]
@@ -75,7 +75,7 @@ func addResourceHelp(root *cobra.Command) {
 		var verbExamples []string
 		for _, resource := range verb.Commands() {
 			if resource.Short == "" {
-				resource.Short = action + " " + strings.ReplaceAll(resource.Name(), "-", " ") + " in DSC Registry"
+				resource.Short = action + " " + strings.ReplaceAll(resource.Name(), "-", " ") + " in Fleet Config"
 			}
 			if example := examples[verb.Name()+"/"+resource.Name()]; example != "" {
 				resource.Example = "  " + strings.ReplaceAll(example, "\n", "\n  ")

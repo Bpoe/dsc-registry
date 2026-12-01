@@ -3,7 +3,7 @@ set -eu
 
 if [ "$1" = remove ] || [ "$1" = deconfigure ] || [ "$1" = 0 ]; then
     if [ -d /run/systemd/system ]; then
-        systemctl stop dscregd.service
+        systemctl stop fleetcfgd.service
     fi
-    systemctl disable dscregd.service
+    systemctl disable fleetcfgd.service
 fi

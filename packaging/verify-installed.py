@@ -15,10 +15,10 @@ import zipfile
 
 
 def verify_binaries(binary, archive_path, version, commit):
-    for name in ("dscregd", "dscreg"):
+    for name in ("fleetcfgd", "fleetcfg"):
         installed = binary.with_name(name + binary.suffix)
         expected = f"{name} {version} ({commit})"
-        version_argument = "version" if name == "dscreg" else "--version"
+        version_argument = "version" if name == "fleetcfg" else "--version"
         actual = subprocess.check_output([str(installed), version_argument], text=True, timeout=15).strip()
         if actual != expected:
             raise RuntimeError(f"Installed {name} version/commit mismatch.")
@@ -38,7 +38,7 @@ def verify_binaries(binary, archive_path, version, commit):
         if not archived or hashlib.sha256(archived).digest() != hashlib.sha256(installed.read_bytes()).digest():
             raise RuntimeError(f"Installed and archived {name} binaries differ.")
     # CLI help/version must work before any local server configuration or bootstrap.
-    subprocess.run([str(binary.with_name("dscreg" + binary.suffix)), "--help"],
+    subprocess.run([str(binary.with_name("fleetcfg" + binary.suffix)), "--help"],
                    stdout=subprocess.DEVNULL, check=True, timeout=15)
 
 
@@ -67,7 +67,7 @@ def main():
     identity = {}
     if os.name != "nt":
         import pwd
-        account = pwd.getpwnam("dscregd")
+        account = pwd.getpwnam("fleetcfgd")
         identity = {"user": account.pw_uid, "group": account.pw_gid, "extra_groups": []}
         os.chown(config, account.pw_uid, account.pw_gid)
         config.chmod(0o600)
@@ -82,13 +82,13 @@ def main():
     def control(action):
         nonlocal process
         if args.service == "systemd":
-            subprocess.run(["systemctl", action, "dscregd.service"], check=True)
+            subprocess.run(["systemctl", action, "fleetcfgd.service"], check=True)
         elif args.service == "windows":
             # PowerShell waits for SCM transitions; sc.exe start/stop does not.
             cmdlet = "Start-Service" if action == "start" else "Stop-Service"
             subprocess.run(["pwsh", "-NoProfile", "-Command",
-                            f"$ErrorActionPreference='Stop'; {cmdlet} dscregd; "
-                            f"(Get-Service dscregd).WaitForStatus("
+                            f"$ErrorActionPreference='Stop'; {cmdlet} fleetcfgd; "
+                            f"(Get-Service fleetcfgd).WaitForStatus("
                             f"'{'Running' if action == 'start' else 'Stopped'}', "
                             "[TimeSpan]::FromSeconds(30))"], check=True)
         elif action == "start":

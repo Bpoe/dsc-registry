@@ -9,7 +9,7 @@ permissions:
 
 jobs:
   publish:
-    if: github.repository == 'Bpoe/dsc-registry' && !github.event.release.draft && !github.event.release.prerelease
+    if: github.repository == 'Bpoe/fleetcfg' && !github.event.release.draft && !github.event.release.prerelease
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -19,7 +19,7 @@ jobs:
       VERSION: ${{ github.event.release.tag_name }}
       GH_REPO: ${{ github.repository }}
       GH_TOKEN: ${{ github.token }}
-      IMAGE: ghcr.io/bpoe/dsc-registry
+      IMAGE: ghcr.io/bpoe/fleetcfg
       DOCKER_BUILD_RECORD_UPLOAD: "false"
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -33,19 +33,19 @@ jobs:
       - name: Download only this published release's Linux archives and checksums
         run: |
           gh release download "$VERSION" --repo "$GH_REPO" --dir "$RUNNER_TEMP/release" \
-            --pattern "dscregd-$VERSION-linux-amd64.tar.gz" \
-            --pattern "dscregd-$VERSION-linux-arm64.tar.gz" --pattern SHA256SUMS
+            --pattern "fleetcfgd-$VERSION-linux-amd64.tar.gz" \
+            --pattern "fleetcfgd-$VERSION-linux-arm64.tar.gz" --pattern SHA256SUMS
       - name: Verify checksums and extract existing binaries
         working-directory: ${{ runner.temp }}/release
         run: |
           for arch in amd64 arm64; do
-            archive="dscregd-$VERSION-linux-$arch.tar.gz"
+            archive="fleetcfgd-$VERSION-linux-$arch.tar.gz"
             checksum=$(awk -v name="$archive" '$2 == name {print}' SHA256SUMS)
             test -n "$checksum"
             printf '%s\n' "$checksum" | sha256sum --check --strict -
             mkdir -p "$GITHUB_WORKSPACE/dist/container/$arch"
             tar -xzf "$archive" --strip-components=2 \
-              -C "$GITHUB_WORKSPACE/dist/container/$arch" "${archive%.tar.gz}/bin/dscregd"
+              -C "$GITHUB_WORKSPACE/dist/container/$arch" "${archive%.tar.gz}/bin/fleetcfgd"
           done
       - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
         with:

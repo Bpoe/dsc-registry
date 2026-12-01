@@ -14,7 +14,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/Bpoe/dsc-registry/internal/desired"
+	"github.com/Bpoe/fleetcfg/internal/desired"
 	"go.yaml.in/yaml/v3"
 )
 

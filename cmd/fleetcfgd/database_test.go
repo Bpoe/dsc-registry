@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Bpoe/dsc-registry/internal/config"
-	"github.com/Bpoe/dsc-registry/internal/testdb"
+	"github.com/Bpoe/fleetcfg/internal/config"
+	"github.com/Bpoe/fleetcfg/internal/testdb"
 )
 
 func TestConfiguredDatabasePool(t *testing.T) {

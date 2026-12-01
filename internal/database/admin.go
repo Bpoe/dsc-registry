@@ -6,7 +6,7 @@ import (
 	"errors"
 	"time"
 
-	"github.com/Bpoe/dsc-registry/internal/apikey"
+	"github.com/Bpoe/fleetcfg/internal/apikey"
 	"github.com/google/uuid"
 )
 

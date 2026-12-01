@@ -3,7 +3,7 @@ package database
 import (
 	"context"
 	"database/sql"
-	"github.com/Bpoe/dsc-registry/internal/apikey"
+	"github.com/Bpoe/fleetcfg/internal/apikey"
 )
 
 // MachineReportSnapshot is a consistent SQL view of desired revisions and

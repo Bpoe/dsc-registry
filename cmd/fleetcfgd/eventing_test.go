@@ -16,9 +16,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Bpoe/dsc-registry/internal/config"
-	"github.com/Bpoe/dsc-registry/internal/database"
-	"github.com/Bpoe/dsc-registry/internal/testotel"
+	"github.com/Bpoe/fleetcfg/internal/config"
+	"github.com/Bpoe/fleetcfg/internal/database"
+	"github.com/Bpoe/fleetcfg/internal/testotel"
 	"go.opentelemetry.io/otel"
 	sdktrace "go.opentelemetry.io/otel/sdk/trace"
 	"go.opentelemetry.io/otel/sdk/trace/tracetest"
@@ -282,7 +282,7 @@ func TestEventingInvalidCredentialsFailBeforeListening(t *testing.T) {
 	settings.ReportRoot = t.TempDir()
 	eventSettings := config.EventingDefaults()
 	eventSettings.Endpoint, eventSettings.Address = "amqps://broker.example", "opaque"
-	eventSettings.Auth = config.EventingAuth{Type: "plain", Username: "registry", PasswordEnv: "DSCREGISTRY_UNIT_SERVER_PASSWORD"}
+	eventSettings.Auth = config.EventingAuth{Type: "plain", Username: "registry", PasswordEnv: "FLEETCFG_UNIT_SERVER_PASSWORD"}
 	settings.Eventing = &eventSettings
 	t.Setenv(eventSettings.Auth.PasswordEnv, "")
 	if err := run(context.Background(), settings, testLogger()); err == nil {

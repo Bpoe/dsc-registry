@@ -7,7 +7,7 @@ import (
 	"net/url"
 	"os"
 
-	"github.com/Bpoe/dsc-registry/internal/clidoc"
+	"github.com/Bpoe/fleetcfg/internal/clidoc"
 )
 
 func validateServer(server string) error {

@@ -10,7 +10,7 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/Bpoe/dsc-registry/migrations"
+	"github.com/Bpoe/fleetcfg/migrations"
 	"github.com/XSAM/otelsql"
 	_ "modernc.org/sqlite"
 )

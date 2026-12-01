@@ -1,22 +1,22 @@
-# DSC Registry administration with dscreg
+# Fleet Config administration with fleetcfg
 
-`dscreg` is a standalone, cross-platform HTTP administration client for DSC
-Registry. It does not need a local Registry, DSC executable, database, or report
-directory. `dscregd` serves the Registry; the separate machine synchronization
-agent (`dscregsyncd`, called `dscsyncd` in the server architecture) registers
+`fleetcfg` is a standalone, cross-platform HTTP administration client for DSC
+Fleet Config. It does not need a local Fleet Config, DSC executable, database, or report
+directory. `fleetcfgd` serves the Fleet Config; the separate machine synchronization
+agent (`fleetsyncd`, called `fleetsyncd` in the server architecture) registers
 machines and synchronizes files/results; `dscd` performs local reconciliation.
 The administration CLI does not execute configurations or manage agent-local
 settings.
 
 ## Installation
 
-Release archives include `dscreg` alongside `dscregd`. Put the executable on
+Release archives include `fleetcfg` alongside `fleetcfgd`. Put the executable on
 `PATH`. Linux DEB/RPM packages install it on `PATH`, and the Windows installer
-includes `dscreg.exe`. The CLI is never installed as a service. Alternatively:
+includes `fleetcfg.exe`. The CLI is never installed as a service. Alternatively:
 
 ```sh
-go build -o dscreg ./cmd/dscreg
-dscreg version
+go build -o fleetcfg ./cmd/fleetcfg
+fleetcfg version
 ```
 
 `version` and `--version` print the build version and source commit without
@@ -25,9 +25,9 @@ connecting to a server.
 ## Connection setup
 
 ```sh
-dscreg config set-context homelab --server http://apphost01:8080
-dscreg config use-context homelab
-dscreg ping
+fleetcfg config set-context homelab --server http://apphost01:8080
+fleetcfg config use-context homelab
+fleetcfg ping
 ```
 
 Readiness does not validate administrator authentication. HTTP is supported but
@@ -38,12 +38,12 @@ certificate trust is used by default. `--tls-ca-file ca.pem` adds a trusted CA.
 
 ## Authentication
 
-Bootstrap the first administrator locally with `dscregd bootstrap`, not with
-`dscreg`. Feed its administrator API key into stdin without putting it in process
+Bootstrap the first administrator locally with `fleetcfgd bootstrap`, not with
+`fleetcfg`. Feed its administrator API key into stdin without putting it in process
 arguments or shell history:
 
 ```sh
-dscreg auth login --api-key-stdin
+fleetcfg auth login --api-key-stdin
 ```
 
 Supply the key on stdin and end input (or pipe it from a protected secret store).
@@ -52,16 +52,16 @@ Saved credentials are separate from contexts. New credential files use mode
 files must be private; symbolic links and files accessible to other users are
 rejected. Configuration output never includes saved plaintext credentials.
 
-For automation, use `DSCREG_API_KEY`, `DSCREG_API_KEY_FILE`, or
+For automation, use `FLEETCFG_API_KEY`, `FLEETCFG_API_KEY_FILE`, or
 `--api-key-file /protected/admin.key`. There is deliberately no raw `--api-key`
-argument. `dscreg auth logout` removes the selected saved credential; it does not
+argument. `fleetcfg auth logout` removes the selected saved credential; it does not
 revoke the server-side key or clear environment credentials.
 
 Connection precedence is explicit flags, environment, selected context, then
 built-in defaults. There is no default server. Flags include `--server`,
 `--context`, `--config`, and `--api-key-file`; environment equivalents are
-`DSCREG_SERVER`, `DSCREG_CONTEXT`, `DSCREG_CONFIG`, and `DSCREG_API_KEY_FILE`.
-An explicit key-file flag takes precedence over `DSCREG_API_KEY`; at environment
+`FLEETCFG_SERVER`, `FLEETCFG_CONTEXT`, `FLEETCFG_CONFIG`, and `FLEETCFG_API_KEY_FILE`.
+An explicit key-file flag takes precedence over `FLEETCFG_API_KEY`; at environment
 priority the inline key takes precedence over the environment key-file setting.
 
 ## Interactive browser
@@ -70,8 +70,8 @@ Launch the TUI in an interactive terminal after configuring a server
 and administrator credentials:
 
 ```sh
-dscreg tui
-dscreg tui --context homelab --timeout 30s
+fleetcfg tui
+fleetcfg tui --context homelab --timeout 30s
 ```
 
 The browser uses the same connection resolution as other commands: selected
@@ -80,7 +80,7 @@ credentials, `--api-key-file`, TLS CA/certificate verification options, and
 per-request timeout. See connection setup and authentication above. Redirected
 input/output is unsupported; use `get` or `describe` for scripts. The header shows
 both the selected context and the effective server URL, including overrides from
-`--server` or `DSCREG_SERVER` and any reverse-proxy path prefix.
+`--server` or `FLEETCFG_SERVER` and any reverse-proxy path prefix.
 
 Navigate **Machines → Machine → Configuration → Latest report**. Enter opens
 the selected machine or assigned configuration; `r` opens the retained report
@@ -105,7 +105,7 @@ collection. Refresh is explicit; there is no automatic polling. Machine detail
 uses aggregate status and excludes removed configurations. Stale and unreported
 revision states take precedence over old execution outcomes. Successful execution
 (including `test`) does not establish DSC compliance or machine online health.
-Report timestamps labeled “received” are Registry receipt times, not execution
+Report timestamps labeled “received” are Fleet Config receipt times, not execution
 times. A stale retained report can still be opened by its report ID. Report
 refresh checks the latest retained receipt again; concurrent deletion or
 replacement can require another refresh.
@@ -132,15 +132,15 @@ behavior resumes after the response is processed.
 
 The TUI cannot edit/apply configurations, create machines, manage keys,
 execute DSC, browse removed configurations, or interpret resource compliance.
-It is part of the existing `dscreg` executable and its release packages.
+It is part of the existing `fleetcfg` executable and its release packages.
 
 ## Machine management
 
 ```sh
-dscreg get machines
-dscreg get machine apphost01 -o json
-dscreg create machine testmachine
-dscreg delete machine testmachine --yes
+fleetcfg get machines
+fleetcfg get machine apphost01 -o json
+fleetcfg create machine testmachine
+fleetcfg delete machine testmachine --yes
 ```
 
 Machine identifiers accept canonical UUIDs or exact case-insensitive names.
@@ -153,16 +153,16 @@ deletion. Removing desired state does not undo changes already applied locally.
 ## Applying configuration documents
 
 ```sh
-dscreg apply configuration docker --machine apphost01 \
+fleetcfg apply configuration docker --machine apphost01 \
   -f docker.yaml --parameters-file docker.parameters.yaml
-dscreg apply configuration packages --machine apphost01 -f packages.json
-dscreg apply configuration ssh --machine apphost01 -f ssh.yaml --dry-run=client
-dscreg get configurations --machine apphost01
-dscreg get configuration docker --machine apphost01 -o yaml
-dscreg delete configuration ssh --machine apphost01
+fleetcfg apply configuration packages --machine apphost01 -f packages.json
+fleetcfg apply configuration ssh --machine apphost01 -f ssh.yaml --dry-run=client
+fleetcfg get configurations --machine apphost01
+fleetcfg get configuration docker --machine apphost01 -o yaml
+fleetcfg delete configuration ssh --machine apphost01
 ```
 
-Plain files are ordinary DSC object documents, not Registry manifests. JSON and
+Plain files are ordinary DSC object documents, not Fleet Config manifests. JSON and
 YAML are translated into JSON objects for the existing HTTP API. Parameter files
 must also be objects. Omitting parameters removes the sidecar; an explicit `{}`
 is a distinct empty sidecar. Numeric precision and opaque nested DSC properties
@@ -177,7 +177,7 @@ local structure: it makes no server mutation or DSC semantic validation.
 ## Declarative manifests
 
 ```yaml
-apiVersion: dscreg/v1
+apiVersion: fleetcfg/v1
 kind: Configuration
 metadata:
   name: docker
@@ -191,13 +191,13 @@ spec:
 ```
 
 ```sh
-dscreg apply -f registry.yaml
-dscreg apply -f docker-registry.yaml -f ssh-registry.yaml
-dscreg apply -f -
-dscreg apply -f registry.yaml --dry-run=client
+fleetcfg apply -f fleet-config.yaml
+fleetcfg apply -f docker-fleet-config.yaml -f ssh-fleet-config.yaml
+fleetcfg apply -f -
+fleetcfg apply -f fleet-config.yaml --dry-run=client
 ```
 
-Multi-document YAML (`---`) is supported. Registry wrapper fields are strict;
+Multi-document YAML (`---`) is supported. Fleet Config wrapper fields are strict;
 embedded templates remain opaque. Duplicate machine/configuration assignments
 in one invocation are errors. There is no pruning: names omitted from manifests
 are not deleted. Applications are individual API mutations, not a cross-machine
@@ -206,10 +206,10 @@ transaction; a failure produces a nonzero exit code.
 ## Export and reapply
 
 ```sh
-dscreg export configuration docker --machine apphost01 > docker-registry.yaml
-dscreg export configuration docker --machine apphost01 -o json > docker-registry.json
-dscreg apply -f docker-registry.yaml
-dscreg export configuration docker --machine apphost01 \
+fleetcfg export configuration docker --machine apphost01 > docker-fleet-config.yaml
+fleetcfg export configuration docker --machine apphost01 -o json > docker-registry.json
+fleetcfg apply -f docker-fleet-config.yaml
+fleetcfg export configuration docker --machine apphost01 \
   --file docker.dsc.yaml --parameters-file docker.parameters.yaml
 ```
 
@@ -223,8 +223,8 @@ secrets; protect their destination and any redirected output.
 ## Describe and execution observations
 
 ```sh
-dscreg describe machine apphost01
-dscreg describe configuration docker --machine apphost01
+fleetcfg describe machine apphost01
+fleetcfg describe configuration docker --machine apphost01
 ```
 
 Describe is human-readable only; use `get -o json` or `get -o yaml` for automation.
@@ -235,7 +235,7 @@ parameters, or full report content.
 
 `current`, `stale`, `unreported`, and `removed` distinguish desired revisions
 from retained receipts. A missing current-revision report is normal and is
-explained as such. The Registry retains only the latest accepted report per
+explained as such. The Fleet Config retains only the latest accepted report per
 configuration name; a delayed older-revision report can replace a current one
 and make status stale. Receipt order is not execution chronology.
 
@@ -246,12 +246,12 @@ reachability, online status, or health.
 ## Status and reports
 
 ```sh
-dscreg get status --machine apphost01
-dscreg get status --machine apphost01 --configuration docker -o json
-dscreg get reports --machine apphost01 --limit 100
-dscreg get report REPORT_UUID --machine apphost01
-dscreg get report REPORT_UUID --machine apphost01 --content -o raw
-dscreg get report --machine apphost01 --configuration docker --latest --content -o yaml
+fleetcfg get status --machine apphost01
+fleetcfg get status --machine apphost01 --configuration docker -o json
+fleetcfg get reports --machine apphost01 --limit 100
+fleetcfg get report REPORT_UUID --machine apphost01
+fleetcfg get report REPORT_UUID --machine apphost01 --content -o raw
+fleetcfg get report --machine apphost01 --configuration docker --latest --content -o yaml
 ```
 
 Report lists are latest retained receipts, not history. Individual metadata is
@@ -263,9 +263,9 @@ serialization preserves JSON values and additive fields, not whitespace.
 ## Registration tokens
 
 ```sh
-dscreg create registration-token
-dscreg create registration-token --ttl 30m
-dscreg create registration-token --ttl 1h --save-key-to ./registration-token
+fleetcfg create registration-token
+fleetcfg create registration-token --ttl 30m
+fleetcfg create registration-token --ttl 1h --save-key-to ./registration-token
 ```
 
 Tokens default to one hour; TTL must be a whole number of seconds from 1 through
@@ -278,19 +278,19 @@ token-list/revoke commands or machine self-registration in this CLI.
 ## API-key rotation
 
 ```sh
-dscreg create api-key --machine apphost01 --description "replacement sync credential" \
+fleetcfg create api-key --machine apphost01 --description "replacement sync credential" \
   --save-key-to ./replacement.key
-dscreg get api-keys --machine apphost01
+fleetcfg get api-keys --machine apphost01
 # Install and verify the replacement credential before revoking the old one.
-dscreg delete api-key OLD_KEY_ID --machine apphost01
-dscreg create api-key --admin ADMIN_UUID --description "administrator rotation"
-dscreg get api-keys --admin ADMIN_UUID
-dscreg delete api-key OLD_KEY_ID --admin ADMIN_UUID
+fleetcfg delete api-key OLD_KEY_ID --machine apphost01
+fleetcfg create api-key --admin ADMIN_UUID --description "administrator rotation"
+fleetcfg get api-keys --admin ADMIN_UUID
+fleetcfg delete api-key OLD_KEY_ID --admin ADMIN_UUID
 ```
 
 `--machine` and `--admin` are mutually exclusive. Newly issued keys are shown
 once or saved to a protected file. Listings contain metadata only. Revoking the
-last administrator key requires recovery through local `dscregd bootstrap`.
+last administrator key requires recovery through local `fleetcfgd bootstrap`.
 `create api-key -o name` requires `--save-key-to` so the one-time secret is not
 discarded. The protected destination is reserved before issuance; if a later
 write, sync, or close fails, the error identifies the issued key to revoke.
@@ -298,12 +298,12 @@ write, sync, or close fails, the error identifies the issued key to revoke.
 ## Output and scripting
 
 ```sh
-dscreg get machines -o wide
-dscreg get machines --no-headers
-dscreg get machines -o name
-dscreg get machines --limit 100 --cursor MACHINE_UUID -o json
-dscreg get machines --all -o json
-dscreg get configurations --machine apphost01 -o yaml
+fleetcfg get machines -o wide
+fleetcfg get machines --no-headers
+fleetcfg get machines -o name
+fleetcfg get machines --limit 100 --cursor MACHINE_UUID -o json
+fleetcfg get machines --all -o json
+fleetcfg get configurations --machine apphost01 -o yaml
 ```
 
 Supported formats are `table` (default), `wide`, `json`, `yaml`, and `name`;
@@ -326,18 +326,18 @@ Resource aliases include `machine`/`machines`/`mc`,
 ## Context management
 
 ```sh
-dscreg config set-context staging --server https://staging.example.com
-dscreg config use-context homelab
-dscreg config current-context
-dscreg config get-contexts
-dscreg config view
-dscreg config delete-context staging
-dscreg --context staging get machines
+fleetcfg config set-context staging --server https://staging.example.com
+fleetcfg config use-context homelab
+fleetcfg config current-context
+fleetcfg config get-contexts
+fleetcfg config view
+fleetcfg config delete-context staging
+fleetcfg --context staging get machines
 ```
 
-The default file is `$XDG_CONFIG_HOME/dscreg/config.yaml`, falling back to
-`~/.config/dscreg/config.yaml` on Linux/macOS, and
-`%APPDATA%\dscreg\config.yaml` on Windows. `--config` overrides `DSCREG_CONFIG`.
+The default file is `$XDG_CONFIG_HOME/fleetcfg/config.yaml`, falling back to
+`~/.config/fleetcfg/config.yaml` on Linux/macOS, and
+`%APPDATA%\fleetcfg\config.yaml` on Windows. `--config` overrides `FLEETCFG_CONFIG`.
 Contexts contain server URLs and credential references, not server database
 settings. Log out before changing a saved context's server to avoid sending
 credentials to a different destination. Login refuses server overrides.
@@ -345,13 +345,13 @@ credentials to a different destination. Login refuses server overrides.
 ## Shell completion and help
 
 ```sh
-dscreg completion bash > dscreg.bash
-dscreg completion zsh > _dscreg
-dscreg completion fish > dscreg.fish
-dscreg completion powershell > dscreg.ps1
-dscreg help
-dscreg help apply
-dscreg help configuration
+fleetcfg completion bash > fleetcfg.bash
+fleetcfg completion zsh > _fleetcfg
+fleetcfg completion fish > fleetcfg.fish
+fleetcfg completion powershell > fleetcfg.ps1
+fleetcfg help
+fleetcfg help apply
+fleetcfg help configuration
 ```
 
 Source/install the generated script using your shell's completion conventions.

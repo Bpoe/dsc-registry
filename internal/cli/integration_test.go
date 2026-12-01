@@ -13,11 +13,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Bpoe/dsc-registry/internal/database"
-	"github.com/Bpoe/dsc-registry/internal/httpapi"
-	"github.com/Bpoe/dsc-registry/internal/reportstore"
-	"github.com/Bpoe/dsc-registry/internal/service"
-	"github.com/Bpoe/dsc-registry/internal/testdb"
+	"github.com/Bpoe/fleetcfg/internal/database"
+	"github.com/Bpoe/fleetcfg/internal/httpapi"
+	"github.com/Bpoe/fleetcfg/internal/reportstore"
+	"github.com/Bpoe/fleetcfg/internal/service"
+	"github.com/Bpoe/fleetcfg/internal/testdb"
 	"github.com/google/uuid"
 )
 
@@ -41,8 +41,8 @@ func TestRegistryCLIEndToEndBothEngines(t *testing.T) {
 		}
 		server := httptest.NewServer(httpapi.New(service.New(db, reports, nil, 16<<20, slog.New(slog.NewTextHandler(io.Discard, nil))), 5*time.Second, time.Minute, 1<<20, 16<<20, slog.New(slog.NewTextHandler(io.Discard, nil))))
 		defer server.Close()
-		t.Setenv("DSCREG_SERVER", server.URL)
-		t.Setenv("DSCREG_API_KEY", admin.Key)
+		t.Setenv("FLEETCFG_SERVER", server.URL)
+		t.Setenv("FLEETCFG_API_KEY", admin.Key)
 		run := func(args ...string) string {
 			t.Helper()
 			code, out, err := runLocal(t, "", args...)

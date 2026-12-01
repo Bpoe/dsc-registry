@@ -7,12 +7,12 @@ import (
 	"net/url"
 	"text/tabwriter"
 
-	"github.com/Bpoe/dsc-registry/internal/client"
+	"github.com/Bpoe/fleetcfg/internal/client"
 	"github.com/spf13/cobra"
 )
 
 func (a *app) addDescribe(root *cobra.Command) {
-	describe := &cobra.Command{Use: "describe", Short: "Inspect Registry facts without inferring compliance or reachability"}
+	describe := &cobra.Command{Use: "describe", Short: "Inspect Fleet Config facts without inferring compliance or reachability"}
 	describe.AddCommand(resourceCommand("machine name", []string{"machines", "mc"}, cobra.ExactArgs(1), func(cmd *cobra.Command, args []string) error {
 		if err := a.describeOutput(); err != nil {
 			return err
@@ -106,7 +106,7 @@ func (a *app) addDescribe(root *cobra.Command) {
 			display(status["outcome"]), display(status["operation"]), display(status["startedAt"]), display(status["finishedAt"]),
 			display(status["receivedAt"]), display(status["errorKind"]), display(status["reportId"]), observation("current", status["outcome"]))
 		if id, ok := status["reportId"].(string); ok && canonicalID(id) == nil {
-			fmt.Fprintf(w, "  Inspect the full report with:\n    dscreg get report %s --machine %s --content\n", id, display(machine["id"]))
+			fmt.Fprintf(w, "  Inspect the full report with:\n    fleetcfg get report %s --machine %s --content\n", id, display(machine["id"]))
 		}
 		return w.Flush()
 	})
